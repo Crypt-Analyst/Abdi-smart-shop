@@ -1,0 +1,220 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ title }} - StockFlow Pro{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-8 offset-md-2">
+        <div class="card shadow">
+            <div class="card-header bg-primary text-white">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-box"></i> {{ title }}
+                </h5>
+            </div>
+            <div class="card-body">
+                <form method="post" class="needs-validation" novalidate>
+                    {% csrf_token %}
+                    
+                    <!-- Product Name -->
+                    <div class="row mb-3">
+                        <div class="col-md-12">
+                            <label for="{{ form.name.id_for_label }}" class="form-label">Product Name *</label>
+                            {{ form.name }}
+                            {% if form.name.errors %}
+                                <div class="invalid-feedback d-block">{{ form.name.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <!-- Category and Supplier -->
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="{{ form.category.id_for_label }}" class="form-label">Category *</label>
+                            {{ form.category }}
+                            {% if form.category.errors %}
+                                <div class="invalid-feedback d-block">{{ form.category.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-6">
+                            <label for="{{ form.supplier.id_for_label }}" class="form-label">Supplier</label>
+                            {{ form.supplier }}
+                            {% if form.supplier.errors %}
+                                <div class="invalid-feedback d-block">{{ form.supplier.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <!-- Pricing -->
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="{{ form.buying_price.id_for_label }}" class="form-label">Buying Price (KES) *</label>
+                            <div class="input-group">
+                                <span class="input-group-text">KES</span>
+                                {{ form.buying_price }}
+                            </div>
+                            {% if form.buying_price.errors %}
+                                <div class="invalid-feedback d-block">{{ form.buying_price.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-6">
+                            <label for="{{ form.selling_price.id_for_label }}" class="form-label">Selling Price (KES) *</label>
+                            <div class="input-group">
+                                <span class="input-group-text">KES</span>
+                                {{ form.selling_price }}
+                            </div>
+                            {% if form.selling_price.errors %}
+                                <div class="invalid-feedback d-block">{{ form.selling_price.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <!-- Inventory -->
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="{{ form.quantity_in_stock.id_for_label }}" class="form-label">Current Stock</label>
+                            {{ form.quantity_in_stock }}
+                            {% if form.quantity_in_stock.errors %}
+                                <div class="invalid-feedback d-block">{{ form.quantity_in_stock.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-6">
+                            <label for="{{ form.minimum_stock_level.id_for_label }}" class="form-label">Minimum Stock Level</label>
+                            {{ form.minimum_stock_level }}
+                            {% if form.minimum_stock_level.errors %}
+                                <div class="invalid-feedback d-block">{{ form.minimum_stock_level.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <!-- Unit and Barcode -->
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="{{ form.unit.id_for_label }}" class="form-label">Unit</label>
+                            {{ form.unit }}
+                            {% if form.unit.errors %}
+                                <div class="invalid-feedback d-block">{{ form.unit.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-6">
+                            <label for="{{ form.barcode.id_for_label }}" class="form-label">Barcode</label>
+                            {{ form.barcode }}
+                            {% if form.barcode.errors %}
+                                <div class="invalid-feedback d-block">{{ form.barcode.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <!-- Description -->
+                    <div class="mb-3">
+                        <label for="{{ form.description.id_for_label }}" class="form-label">Description</label>
+                        {{ form.description }}
+                        {% if form.description.errors %}
+                            <div class="invalid-feedback d-block">{{ form.description.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Status -->
+                    <div class="mb-3">
+                        <div class="form-check">
+                            {{ form.is_active }}
+                            <label class="form-check-label" for="{{ form.is_active.id_for_label }}">
+                                Active Product
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Form Errors -->
+                    {% if form.non_field_errors %}
+                        <div class="alert alert-danger">
+                            {{ form.non_field_errors }}
+                        </div>
+                    {% endif %}
+
+                    <!-- Buttons -->
+                    <div class="d-flex justify-content-between">
+                        <a href="{% url 'inventory:product_list' %}" class="btn btn-secondary">
+                            <i class="fas fa-arrow-left"></i> Back to Products
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-save"></i> Save Product
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Profit Margin Calculator -->
+<div class="row mt-3">
+    <div class="col-md-8 offset-md-2">
+        <div class="card">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="fas fa-calculator"></i> Profit Calculator</h6>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4 text-center">
+                        <h6>Profit per Unit</h6>
+                        <h4 id="profit-per-unit" class="text-success">KES 0.00</h4>
+                    </div>
+                    <div class="col-md-4 text-center">
+                        <h6>Profit Margin</h6>
+                        <h4 id="profit-margin" class="text-info">0.00%</h4>
+                    </div>
+                    <div class="col-md-4 text-center">
+                        <h6>Stock Value</h6>
+                        <h4 id="stock-value" class="text-primary">KES 0.00</h4>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const buyingPriceInput = document.getElementById('id_buying_price');
+    const sellingPriceInput = document.getElementById('id_selling_price');
+    const quantityInput = document.getElementById('id_quantity_in_stock');
+    
+    function calculateProfits() {
+        const buyingPrice = parseFloat(buyingPriceInput.value) || 0;
+        const sellingPrice = parseFloat(sellingPriceInput.value) || 0;
+        const quantity = parseInt(quantityInput.value) || 0;
+        
+        const profitPerUnit = sellingPrice - buyingPrice;
+        const profitMargin = sellingPrice > 0 ? (profitPerUnit / sellingPrice * 100) : 0;
+        const stockValue = buyingPrice * quantity;
+        
+        document.getElementById('profit-per-unit').textContent = 'KES ' + profitPerUnit.toFixed(2);
+        document.getElementById('profit-margin').textContent = profitMargin.toFixed(2) + '%';
+        document.getElementById('stock-value').textContent = 'KES ' + stockValue.toLocaleString();
+        
+        // Color coding
+        const profitElement = document.getElementById('profit-per-unit');
+        const marginElement = document.getElementById('profit-margin');
+        
+        if (profitPerUnit > 0) {
+            profitElement.className = 'text-success';
+            marginElement.className = 'text-success';
+        } else if (profitPerUnit < 0) {
+            profitElement.className = 'text-danger';
+            marginElement.className = 'text-danger';
+        } else {
+            profitElement.className = 'text-muted';
+            marginElement.className = 'text-muted';
+        }
+    }
+    
+    buyingPriceInput.addEventListener('input', calculateProfits);
+    sellingPriceInput.addEventListener('input', calculateProfits);
+    quantityInput.addEventListener('input', calculateProfits);
+    
+    // Initial calculation
+    calculateProfits();
+});
+</script>
+{% endblock %}

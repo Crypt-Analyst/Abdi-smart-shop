@@ -1,0 +1,357 @@
+{% extends 'base.html' %}
+
+{% block title %}Register Your Shop - StockFlow Pro{% endblock %}
+
+{% block extra_css %}
+<style>
+    .registration-container {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        min-height: 100vh;
+        padding: 2rem 0;
+    }
+    
+    .registration-card {
+        background: white;
+        border-radius: 15px;
+        box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+        overflow: hidden;
+        margin: 2rem auto;
+        max-width: 1200px;
+    }
+    
+    .registration-header {
+        background: linear-gradient(45deg, #007bff, #0056b3);
+        color: white;
+        padding: 3rem 2rem;
+        text-align: center;
+    }
+    
+    .registration-header h1 {
+        font-size: 2.5rem;
+        margin-bottom: 1rem;
+        font-weight: 700;
+    }
+    
+    .registration-header p {
+        font-size: 1.2rem;
+        opacity: 0.9;
+        margin-bottom: 0;
+    }
+    
+    .form-section {
+        padding: 3rem;
+    }
+    
+    .section-title {
+        color: #333;
+        border-bottom: 3px solid #007bff;
+        padding-bottom: 0.5rem;
+        margin-bottom: 2rem;
+        font-weight: 600;
+    }
+    
+    .form-group {
+        margin-bottom: 1.5rem;
+    }
+    
+    .form-label {
+        font-weight: 500;
+        color: #555;
+        margin-bottom: 0.5rem;
+    }
+    
+    .form-control, .form-select {
+        border: 2px solid #e9ecef;
+        border-radius: 8px;
+        padding: 12px 15px;
+        transition: all 0.3s ease;
+    }
+    
+    .form-control:focus, .form-select:focus {
+        border-color: #007bff;
+        box-shadow: 0 0 0 0.2rem rgba(0,123,255,0.25);
+    }
+    
+    .btn-register {
+        background: linear-gradient(45deg, #28a745, #20c997);
+        border: none;
+        padding: 15px 40px;
+        font-size: 1.1rem;
+        font-weight: 600;
+        border-radius: 10px;
+        color: white;
+        transition: all 0.3s ease;
+    }
+    
+    .btn-register:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 25px rgba(40,167,69,0.3);
+        color: white;
+    }
+    
+    .feature-icon {
+        color: #007bff;
+        font-size: 2rem;
+        margin-bottom: 1rem;
+    }
+    
+    .feature-card {
+        text-align: center;
+        padding: 2rem 1rem;
+        border-radius: 10px;
+        background: #f8f9fa;
+        height: 100%;
+    }
+    
+    .step-number {
+        background: #007bff;
+        color: white;
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: bold;
+        margin-right: 1rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="registration-container">
+    <div class="container">
+        <div class="registration-card">
+            <div class="registration-header">
+                <h1><i class="fas fa-store"></i> Register Your Shop</h1>
+                <p>Join StockFlow Pro and transform your business with professional inventory management</p>
+            </div>
+            
+            <div class="form-section">
+                <!-- Benefits Section -->
+                <div class="row mb-5">
+                    <div class="col-md-4 mb-3">
+                        <div class="feature-card">
+                            <i class="fas fa-chart-line feature-icon"></i>
+                            <h5>Real-time Analytics</h5>
+                            <p>Get instant insights into your business performance with interactive dashboards and reports.</p>
+                        </div>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <div class="feature-card">
+                            <i class="fas fa-mobile-alt feature-icon"></i>
+                            <h5>Mobile Friendly</h5>
+                            <p>Access your inventory system from anywhere - desktop, tablet, or mobile phone.</p>
+                        </div>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <div class="feature-card">
+                            <i class="fas fa-cloud feature-icon"></i>
+                            <h5>Cloud Storage</h5>
+                            <p>Your data is safely stored in the cloud with automatic backups and security.</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <form method="post">
+                    {% csrf_token %}
+                    
+                    {% if messages %}
+                        {% for message in messages %}
+                            <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                                {{ message }}
+                                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+                    
+                    <div class="row">
+                        <!-- Shop Owner Information -->
+                        <div class="col-lg-6">
+                            <h3 class="section-title">
+                                <span class="step-number">1</span>
+                                Owner Information
+                            </h3>
+                            
+                            <div class="form-group">
+                                <label class="form-label">{{ user_form.first_name.label }}</label>
+                                {{ user_form.first_name }}
+                                {% if user_form.first_name.errors %}
+                                    <div class="text-danger small">{{ user_form.first_name.errors.0 }}</div>
+                                {% endif %}
+                            </div>
+                            
+                            <div class="form-group">
+                                <label class="form-label">{{ user_form.last_name.label }}</label>
+                                {{ user_form.last_name }}
+                                {% if user_form.last_name.errors %}
+                                    <div class="text-danger small">{{ user_form.last_name.errors.0 }}</div>
+                                {% endif %}
+                            </div>
+                            
+                            <div class="form-group">
+                                <label class="form-label">{{ user_form.username.label }}</label>
+                                {{ user_form.username }}
+                                {% if user_form.username.errors %}
+                                    <div class="text-danger small">{{ user_form.username.errors.0 }}</div>
+                                {% endif %}
+                            </div>
+                            
+                            <div class="form-group">
+                                <label class="form-label">{{ user_form.email.label }}</label>
+                                {{ user_form.email }}
+                                {% if user_form.email.errors %}
+                                    <div class="text-danger small">{{ user_form.email.errors.0 }}</div>
+                                {% endif %}
+                            </div>
+                            
+                            <div class="form-group">
+                                <label class="form-label">{{ user_form.password1.label }}</label>
+                                {{ user_form.password1 }}
+                                {% if user_form.password1.errors %}
+                                    <div class="text-danger small">{{ user_form.password1.errors.0 }}</div>
+                                {% endif %}
+                            </div>
+                            
+                            <div class="form-group">
+                                <label class="form-label">{{ user_form.password2.label }}</label>
+                                {{ user_form.password2 }}
+                                {% if user_form.password2.errors %}
+                                    <div class="text-danger small">{{ user_form.password2.errors.0 }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        
+                        <!-- Shop Information -->
+                        <div class="col-lg-6">
+                            <h3 class="section-title">
+                                <span class="step-number">2</span>
+                                Business Information
+                            </h3>
+                            
+                            <div class="form-group">
+                                <label class="form-label">{{ shop_form.name.label }} *</label>
+                                {{ shop_form.name }}
+                                {% if shop_form.name.errors %}
+                                    <div class="text-danger small">{{ shop_form.name.errors.0 }}</div>
+                                {% endif %}
+                            </div>
+                            
+                            <div class="form-group">
+                                <label class="form-label">{{ shop_form.owner_name.label }} *</label>
+                                {{ shop_form.owner_name }}
+                                {% if shop_form.owner_name.errors %}
+                                    <div class="text-danger small">{{ shop_form.owner_name.errors.0 }}</div>
+                                {% endif %}
+                            </div>
+                            
+                            <div class="form-group">
+                                <label class="form-label">{{ shop_form.business_type.label }} *</label>
+                                {{ shop_form.business_type }}
+                                {% if shop_form.business_type.errors %}
+                                    <div class="text-danger small">{{ shop_form.business_type.errors.0 }}</div>
+                                {% endif %}
+                            </div>
+                            
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="form-group">
+                                        <label class="form-label">{{ shop_form.phone.label }} *</label>
+                                        {{ shop_form.phone }}
+                                        {% if shop_form.phone.errors %}
+                                            <div class="text-danger small">{{ shop_form.phone.errors.0 }}</div>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="form-group">
+                                        <label class="form-label">{{ shop_form.email.label }} *</label>
+                                        {{ shop_form.email }}
+                                        {% if shop_form.email.errors %}
+                                            <div class="text-danger small">{{ shop_form.email.errors.0 }}</div>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Location Information -->
+                    <div class="row mt-4">
+                        <div class="col-12">
+                            <h3 class="section-title">
+                                <span class="step-number">3</span>
+                                Location & Settings
+                            </h3>
+                        </div>
+                        
+                        <div class="col-md-12">
+                            <div class="form-group">
+                                <label class="form-label">{{ shop_form.address.label }} *</label>
+                                {{ shop_form.address }}
+                                {% if shop_form.address.errors %}
+                                    <div class="text-danger small">{{ shop_form.address.errors.0 }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-4">
+                            <div class="form-group">
+                                <label class="form-label">{{ shop_form.city.label }} *</label>
+                                {{ shop_form.city }}
+                                {% if shop_form.city.errors %}
+                                    <div class="text-danger small">{{ shop_form.city.errors.0 }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-4">
+                            <div class="form-group">
+                                <label class="form-label">{{ shop_form.county.label }} *</label>
+                                {{ shop_form.county }}
+                                {% if shop_form.county.errors %}
+                                    <div class="text-danger small">{{ shop_form.county.errors.0 }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-4">
+                            <div class="form-group">
+                                <label class="form-label">{{ shop_form.country.label }} *</label>
+                                {{ shop_form.country }}
+                                {% if shop_form.country.errors %}
+                                    <div class="text-danger small">{{ shop_form.country.errors.0 }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label class="form-label">{{ shop_form.currency.label }}</label>
+                                {{ shop_form.currency }}
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label class="form-label">{{ shop_form.primary_color.label }}</label>
+                                {{ shop_form.primary_color }}
+                                <small class="form-text text-muted">Choose your brand's primary color</small>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="text-center mt-5">
+                        <button type="submit" class="btn btn-register">
+                            <i class="fas fa-rocket"></i> Launch My Shop
+                        </button>
+                        <p class="mt-3 text-muted">
+                            Already have an account? <a href="{% url 'admin:login' %}">Login here</a>
+                        </p>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
