@@ -1,0 +1,444 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Reports & Analytics - {{ shop.name }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .report-card {
+        transition: transform 0.2s;
+        border: none;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+    .report-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+    }
+    .metric-card {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border-radius: 15px;
+    }
+    .chart-container {
+        height: 400px;
+    }
+    .table-container {
+        max-height: 400px;
+        overflow-y: auto;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Page Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h2><i class="fas fa-chart-bar text-primary"></i> Reports & Analytics</h2>
+                    <p class="text-muted mb-0">Comprehensive business insights and performance metrics</p>
+                </div>
+                <div>
+                    <div class="btn-group">
+                        <button class="btn btn-primary dropdown-toggle" data-bs-toggle="dropdown">
+                            <i class="fas fa-calendar"></i> Date Range
+                        </button>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" href="?period=today">Today</a></li>
+                            <li><a class="dropdown-item" href="?period=week">This Week</a></li>
+                            <li><a class="dropdown-item" href="?period=month">This Month</a></li>
+                            <li><a class="dropdown-item" href="?period=quarter">This Quarter</a></li>
+                            <li><a class="dropdown-item" href="?period=year">This Year</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item" href="#" data-bs-toggle="modal" data-bs-target="#customDateModal">Custom Range</a></li>
+                        </ul>
+                    </div>
+                    <a href="{% url 'inventory:export_data' %}" class="btn btn-success">
+                        <i class="fas fa-download"></i> Export Report
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Key Metrics -->
+    <div class="row mb-4">
+        <div class="col-lg-3 col-md-6 mb-3">
+            <div class="card metric-card text-center">
+                <div class="card-body">
+                    <i class="fas fa-dollar-sign fa-2x mb-3"></i>
+                    <h4 class="mb-0">{{ shop.currency }} {{ total_revenue|floatformat:2 }}</h4>
+                    <p class="mb-0">Total Revenue</p>
+                    <small class="opacity-75">{{ revenue_change|floatformat:1 }}% from last period</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-3 col-md-6 mb-3">
+            <div class="card metric-card text-center">
+                <div class="card-body">
+                    <i class="fas fa-shopping-cart fa-2x mb-3"></i>
+                    <h4 class="mb-0">{{ total_sales }}</h4>
+                    <p class="mb-0">Total Sales</p>
+                    <small class="opacity-75">{{ sales_change|floatformat:1 }}% from last period</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-3 col-md-6 mb-3">
+            <div class="card metric-card text-center">
+                <div class="card-body">
+                    <i class="fas fa-chart-line fa-2x mb-3"></i>
+                    <h4 class="mb-0">{{ shop.currency }} {{ total_profit|floatformat:2 }}</h4>
+                    <p class="mb-0">Total Profit</p>
+                    <small class="opacity-75">{{ profit_margin|floatformat:1 }}% margin</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-3 col-md-6 mb-3">
+            <div class="card metric-card text-center">
+                <div class="card-body">
+                    <i class="fas fa-box fa-2x mb-3"></i>
+                    <h4 class="mb-0">{{ total_products }}</h4>
+                    <p class="mb-0">Active Products</p>
+                    <small class="opacity-75">{{ low_stock_count }} low stock</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts Section -->
+    <div class="row mb-4">
+        <!-- Sales Trend Chart -->
+        <div class="col-lg-8 mb-4">
+            <div class="card report-card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="fas fa-chart-line"></i> Sales Trend Analysis</h5>
+                </div>
+                <div class="card-body">
+                    <div class="chart-container">
+                        <canvas id="salesTrendChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Category Distribution -->
+        <div class="col-lg-4 mb-4">
+            <div class="card report-card">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0"><i class="fas fa-pie-chart"></i> Category Sales</h5>
+                </div>
+                <div class="card-body">
+                    <div class="chart-container">
+                        <canvas id="categoryChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Detailed Reports -->
+    <div class="row mb-4">
+        <!-- Top Products -->
+        <div class="col-lg-6 mb-4">
+            <div class="card report-card">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0"><i class="fas fa-star"></i> Top Selling Products</h5>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-container">
+                        <table class="table table-hover mb-0">
+                            <thead class="bg-light">
+                                <tr>
+                                    <th>Product</th>
+                                    <th>Qty Sold</th>
+                                    <th>Revenue</th>
+                                    <th>Profit</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for product in top_products %}
+                                <tr>
+                                    <td>
+                                        <div class="fw-semibold">{{ product.name }}</div>
+                                        <small class="text-muted">{{ product.category.name }}</small>
+                                    </td>
+                                    <td><span class="badge bg-primary">{{ product.total_sold }}</span></td>
+                                    <td class="text-success">{{ shop.currency }} {{ product.revenue|floatformat:2 }}</td>
+                                    <td class="text-success">{{ shop.currency }} {{ product.profit|floatformat:2 }}</td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="4" class="text-center text-muted py-4">
+                                        No sales data available
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Low Stock Alert -->
+        <div class="col-lg-6 mb-4">
+            <div class="card report-card">
+                <div class="card-header bg-warning text-dark">
+                    <h5 class="mb-0"><i class="fas fa-exclamation-triangle"></i> Low Stock Alert</h5>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-container">
+                        <table class="table table-hover mb-0">
+                            <thead class="bg-light">
+                                <tr>
+                                    <th>Product</th>
+                                    <th>Current Stock</th>
+                                    <th>Min Level</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for product in low_stock_products %}
+                                <tr>
+                                    <td>
+                                        <div class="fw-semibold">{{ product.name }}</div>
+                                        <small class="text-muted">{{ product.category.name }}</small>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-{% if product.quantity_in_stock == 0 %}danger{% else %}warning{% endif %}">
+                                            {{ product.quantity_in_stock }}
+                                        </span>
+                                    </td>
+                                    <td>{{ product.minimum_stock_level }}</td>
+                                    <td>
+                                        {% if product.quantity_in_stock == 0 %}
+                                            <span class="badge bg-danger">Out of Stock</span>
+                                        {% else %}
+                                            <span class="badge bg-warning">Low Stock</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="4" class="text-center text-muted py-4">
+                                        <i class="fas fa-check-circle text-success"></i> All products have sufficient stock
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Payment Methods & Recent Activity -->
+    <div class="row mb-4">
+        <!-- Payment Methods -->
+        <div class="col-lg-4 mb-4">
+            <div class="card report-card">
+                <div class="card-header bg-secondary text-white">
+                    <h5 class="mb-0"><i class="fas fa-credit-card"></i> Payment Methods</h5>
+                </div>
+                <div class="card-body">
+                    <div class="chart-container">
+                        <canvas id="paymentMethodChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Sales -->
+        <div class="col-lg-8 mb-4">
+            <div class="card report-card">
+                <div class="card-header bg-dark text-white">
+                    <h5 class="mb-0"><i class="fas fa-clock"></i> Recent Sales Activity</h5>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-container">
+                        <table class="table table-hover mb-0">
+                            <thead class="bg-light">
+                                <tr>
+                                    <th>Time</th>
+                                    <th>Product</th>
+                                    <th>Quantity</th>
+                                    <th>Amount</th>
+                                    <th>Payment</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for sale in recent_sales %}
+                                <tr>
+                                    <td>
+                                        <div class="fw-semibold">{{ sale.sale_date|date:"M d" }}</div>
+                                        <small class="text-muted">{{ sale.sale_date|time:"H:i" }}</small>
+                                    </td>
+                                    <td>{{ sale.product.name }}</td>
+                                    <td><span class="badge bg-primary">{{ sale.quantity_sold }}</span></td>
+                                    <td class="text-success">{{ shop.currency }} {{ sale.total_amount|floatformat:2 }}</td>
+                                    <td>
+                                        {% if sale.payment_method == 'cash' %}
+                                            <span class="badge bg-success">Cash</span>
+                                        {% elif sale.payment_method == 'mpesa' %}
+                                            <span class="badge bg-info">M-Pesa</span>
+                                        {% else %}
+                                            <span class="badge bg-primary">{{ sale.get_payment_method_display }}</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="5" class="text-center text-muted py-4">
+                                        No recent sales activity
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Export Options -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card border-0 bg-light">
+                <div class="card-body">
+                    <h6><i class="fas fa-download text-primary"></i> Export Options</h6>
+                    <div class="d-flex flex-wrap gap-2">
+                        <a href="{% url 'inventory:export_data' %}?format=xlsx" class="btn btn-outline-success btn-sm">
+                            <i class="fas fa-file-excel"></i> Excel Report
+                        </a>
+                        <button class="btn btn-outline-primary btn-sm">
+                            <i class="fas fa-file-pdf"></i> PDF Report
+                        </button>
+                        <button class="btn btn-outline-info btn-sm">
+                            <i class="fas fa-file-csv"></i> CSV Data
+                        </button>
+                        <button class="btn btn-outline-secondary btn-sm">
+                            <i class="fas fa-print"></i> Print Report
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Custom Date Range Modal -->
+<div class="modal fade" id="customDateModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Select Custom Date Range</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="GET">
+                <div class="modal-body">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Start Date</label>
+                            <input type="date" class="form-control" name="start_date" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">End Date</label>
+                            <input type="date" class="form-control" name="end_date" required>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Generate Report</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+// Sales Trend Chart
+const salesCtx = document.getElementById('salesTrendChart').getContext('2d');
+new Chart(salesCtx, {
+    type: 'line',
+    data: {
+        labels: {{ sales_chart_labels|safe }},
+        datasets: [{
+            label: 'Daily Sales',
+            data: {{ sales_chart_data|safe }},
+            borderColor: '#007bff',
+            backgroundColor: 'rgba(0, 123, 255, 0.1)',
+            tension: 0.4,
+            fill: true
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: {
+                display: false
+            }
+        },
+        scales: {
+            y: {
+                beginAtZero: true
+            }
+        }
+    }
+});
+
+// Category Distribution Chart
+const categoryCtx = document.getElementById('categoryChart').getContext('2d');
+new Chart(categoryCtx, {
+    type: 'doughnut',
+    data: {
+        labels: {{ category_labels|safe }},
+        datasets: [{
+            data: {{ category_data|safe }},
+            backgroundColor: [
+                '#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', 
+                '#9966FF', '#FF9F40', '#FF6384', '#C7C7C7'
+            ]
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: {
+                position: 'bottom'
+            }
+        }
+    }
+});
+
+// Payment Methods Chart
+const paymentCtx = document.getElementById('paymentMethodChart').getContext('2d');
+new Chart(paymentCtx, {
+    type: 'pie',
+    data: {
+        labels: {{ payment_labels|safe }},
+        datasets: [{
+            data: {{ payment_data|safe }},
+            backgroundColor: ['#28a745', '#17a2b8', '#ffc107', '#dc3545']
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: {
+                position: 'bottom'
+            }
+        }
+    }
+});
+</script>
+{% endblock %}

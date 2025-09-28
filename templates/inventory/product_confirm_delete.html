@@ -1,0 +1,233 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Delete Product - {{ product.name }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .danger-zone {
+        border: 2px solid #dc3545;
+        border-radius: 10px;
+        background: rgba(220, 53, 69, 0.05);
+    }
+    .product-preview {
+        background: #f8f9fa;
+        border-radius: 8px;
+        border-left: 4px solid #dc3545;
+    }
+    .warning-icon {
+        color: #dc3545;
+        animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+        0% { opacity: 1; }
+        50% { opacity: 0.5; }
+        100% { opacity: 1; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <!-- Page Header -->
+            <div class="mb-4">
+                <h2><i class="fas fa-exclamation-triangle warning-icon"></i> Confirm Product Deletion</h2>
+                <p class="text-muted">This action cannot be undone. Please review the product details carefully.</p>
+            </div>
+
+            <!-- Warning Card -->
+            <div class="card shadow-sm danger-zone">
+                <div class="card-header bg-danger text-white">
+                    <h5 class="mb-0"><i class="fas fa-trash-alt"></i> Delete Product Confirmation</h5>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-danger" role="alert">
+                        <h6 class="alert-heading"><i class="fas fa-exclamation-triangle"></i> Warning!</h6>
+                        <p class="mb-0">You are about to permanently delete this product. This action will:</p>
+                        <ul class="mt-2 mb-0">
+                            <li>Remove the product from your inventory</li>
+                            <li>Hide it from all product listings</li>
+                            <li>Keep historical sales data for reporting</li>
+                            <li><strong>Cannot be undone once confirmed</strong></li>
+                        </ul>
+                    </div>
+
+                    <!-- Product Details -->
+                    <div class="product-preview p-4 mb-4">
+                        <div class="row">
+                            <div class="col-md-8">
+                                <h4 class="text-danger mb-3">{{ product.name }}</h4>
+                                <div class="row">
+                                    <div class="col-sm-6">
+                                        <div class="mb-2">
+                                            <strong>Category:</strong> 
+                                            <span class="badge bg-secondary">{{ product.category.name }}</span>
+                                        </div>
+                                        <div class="mb-2">
+                                            <strong>Current Stock:</strong> 
+                                            <span class="badge bg-{% if product.quantity_in_stock <= product.minimum_stock_level %}danger{% else %}success{% endif %}">
+                                                {{ product.quantity_in_stock }} units
+                                            </span>
+                                        </div>
+                                        <div class="mb-2">
+                                            <strong>Selling Price:</strong> 
+                                            <span class="text-success fw-semibold">{{ shop.currency }} {{ product.selling_price|floatformat:2 }}</span>
+                                        </div>
+                                    </div>
+                                    <div class="col-sm-6">
+                                        <div class="mb-2">
+                                            <strong>Supplier:</strong> 
+                                            {% if product.supplier %}
+                                                {{ product.supplier.name }}
+                                            {% else %}
+                                                <span class="text-muted">Not specified</span>
+                                            {% endif %}
+                                        </div>
+                                        <div class="mb-2">
+                                            <strong>Minimum Stock:</strong> {{ product.minimum_stock_level }} units
+                                        </div>
+                                        <div class="mb-2">
+                                            <strong>Status:</strong> 
+                                            <span class="badge bg-{% if product.is_active %}success{% else %}danger{% endif %}">
+                                                {% if product.is_active %}Active{% else %}Inactive{% endif %}
+                                            </span>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                {% if product.description %}
+                                <div class="mt-3">
+                                    <strong>Description:</strong>
+                                    <p class="text-muted mt-1">{{ product.description|truncatewords:20 }}</p>
+                                </div>
+                                {% endif %}
+                            </div>
+                            <div class="col-md-4 text-center">
+                                {% if product.image %}
+                                    <img src="{{ product.image.url }}" alt="{{ product.name }}" 
+                                         class="img-fluid rounded shadow-sm" style="max-height: 150px;">
+                                {% else %}
+                                    <div class="bg-light rounded d-flex align-items-center justify-content-center" 
+                                         style="height: 150px; width: 150px; margin: 0 auto;">
+                                        <i class="fas fa-image fa-3x text-muted"></i>
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Impact Analysis -->
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <div class="card border-warning">
+                                <div class="card-body text-center">
+                                    <i class="fas fa-chart-line fa-2x text-warning mb-2"></i>
+                                    <h6>Sales History</h6>
+                                    <p class="mb-0">
+                                        <strong>{{ product.sales.count }}</strong> sale(s) recorded<br>
+                                        <small class="text-muted">History will be preserved</small>
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="card border-info">
+                                <div class="card-body text-center">
+                                    <i class="fas fa-money-bill-wave fa-2x text-info mb-2"></i>
+                                    <h6>Stock Value</h6>
+                                    <p class="mb-0">
+                                        <strong>{{ shop.currency }} {{ product.stock_value|floatformat:2 }}</strong><br>
+                                        <small class="text-muted">Will be removed from inventory</small>
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Alternative Actions -->
+                    <div class="alert alert-info">
+                        <h6 class="alert-heading"><i class="fas fa-lightbulb"></i> Alternative Options</h6>
+                        <p class="mb-2">Instead of deleting, you might want to:</p>
+                        <div class="d-flex flex-wrap gap-2">
+                            <a href="{% url 'inventory:product_update' product.pk %}" class="btn btn-sm btn-outline-primary">
+                                <i class="fas fa-edit"></i> Edit Product
+                            </a>
+                            <button class="btn btn-sm btn-outline-warning" onclick="toggleProductStatus()">
+                                <i class="fas fa-toggle-off"></i> 
+                                {% if product.is_active %}Deactivate{% else %}Activate{% endif %} Product
+                            </button>
+                            <a href="{% url 'inventory:product_detail' product.pk %}" class="btn btn-sm btn-outline-info">
+                                <i class="fas fa-eye"></i> View Details
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- Confirmation Form -->
+                    <form method="post" class="text-center">
+                        {% csrf_token %}
+                        <div class="mb-3">
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input" type="checkbox" id="confirmDelete" required>
+                                <label class="form-check-label text-danger" for="confirmDelete">
+                                    <strong>I understand that this action cannot be undone</strong>
+                                </label>
+                            </div>
+                        </div>
+                        
+                        <div class="d-flex justify-content-between">
+                            <a href="{% url 'inventory:product_list' %}" class="btn btn-outline-secondary btn-lg">
+                                <i class="fas fa-arrow-left"></i> Cancel & Go Back
+                            </a>
+                            <div>
+                                <a href="{% url 'inventory:product_detail' product.pk %}" class="btn btn-outline-info btn-lg me-2">
+                                    <i class="fas fa-eye"></i> View Product
+                                </a>
+                                <button type="submit" class="btn btn-danger btn-lg" id="deleteButton" disabled>
+                                    <i class="fas fa-trash-alt"></i> Delete Product Permanently
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Help Section -->
+            <div class="card mt-4 border-0 bg-light">
+                <div class="card-body">
+                    <h6><i class="fas fa-question-circle text-primary"></i> Need Help?</h6>
+                    <p class="text-muted mb-0">
+                        If you're unsure about deleting this product, consider deactivating it instead. 
+                        Deactivated products won't appear in your active inventory but can be reactivated later.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const confirmCheckbox = document.getElementById('confirmDelete');
+    const deleteButton = document.getElementById('deleteButton');
+    
+    confirmCheckbox.addEventListener('change', function() {
+        deleteButton.disabled = !this.checked;
+        if (this.checked) {
+            deleteButton.classList.remove('btn-danger');
+            deleteButton.classList.add('btn-danger');
+        }
+    });
+});
+
+function toggleProductStatus() {
+    if (confirm('Are you sure you want to {% if product.is_active %}deactivate{% else %}activate{% endif %} this product?')) {
+        // In a real implementation, you would make an AJAX call to toggle the status
+        alert('Product status would be toggled via AJAX call');
+    }
+}
+</script>
+{% endblock %}

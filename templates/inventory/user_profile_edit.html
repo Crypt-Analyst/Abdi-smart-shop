@@ -1,0 +1,266 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Edit Profile - {{ shop.name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <!-- Page Header -->
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h2><i class="fas fa-user-edit text-primary"></i> Edit Profile</h2>
+                    <p class="text-muted mb-0">Update your account information and preferences</p>
+                </div>
+                <div>
+                    <a href="{% url 'inventory:user_profile' %}" class="btn btn-outline-secondary">
+                        <i class="fas fa-arrow-left"></i> Back to Profile
+                    </a>
+                </div>
+            </div>
+
+            <!-- Profile Edit Form -->
+            <div class="card shadow-sm">
+                <div class="card-header bg-light">
+                    <h5 class="mb-0"><i class="fas fa-edit"></i> Update Information</h5>
+                </div>
+                <div class="card-body">
+                    {% if messages %}
+                        {% for message in messages %}
+                            <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                                <i class="fas fa-{% if message.tags == 'success' %}check-circle{% elif message.tags == 'error' %}exclamation-triangle{% else %}info-circle{% endif %}"></i>
+                                {{ message }}
+                                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+
+                    {% if form.errors %}
+                        <div class="alert alert-danger">
+                            <h6><i class="fas fa-exclamation-triangle"></i> Please correct the following errors:</h6>
+                            {{ form.errors }}
+                        </div>
+                    {% endif %}
+
+                    <form method="post" id="profileForm">
+                        {% csrf_token %}
+                        
+                        <div class="row">
+                            <!-- Personal Information -->
+                            <div class="col-md-6">
+                                <h6 class="text-primary mb-3"><i class="fas fa-user"></i> Personal Information</h6>
+                                
+                                <!-- First Name -->
+                                <div class="mb-3">
+                                    <label for="{{ form.first_name.id_for_label }}" class="form-label fw-semibold">
+                                        <i class="fas fa-user"></i> First Name
+                                    </label>
+                                    {{ form.first_name }}
+                                    {% if form.first_name.errors %}
+                                        <div class="text-danger small">{{ form.first_name.errors.0 }}</div>
+                                    {% endif %}
+                                </div>
+
+                                <!-- Last Name -->
+                                <div class="mb-3">
+                                    <label for="{{ form.last_name.id_for_label }}" class="form-label fw-semibold">
+                                        <i class="fas fa-user"></i> Last Name
+                                    </label>
+                                    {{ form.last_name }}
+                                    {% if form.last_name.errors %}
+                                        <div class="text-danger small">{{ form.last_name.errors.0 }}</div>
+                                    {% endif %}
+                                </div>
+
+                                <!-- Username -->
+                                <div class="mb-3">
+                                    <label for="{{ form.username.id_for_label }}" class="form-label fw-semibold">
+                                        <i class="fas fa-at"></i> Username *
+                                    </label>
+                                    {{ form.username }}
+                                    <div class="form-text">This is how you'll login to the system</div>
+                                    {% if form.username.errors %}
+                                        <div class="text-danger small">{{ form.username.errors.0 }}</div>
+                                    {% endif %}
+                                </div>
+                            </div>
+
+                            <!-- Contact Information -->
+                            <div class="col-md-6">
+                                <h6 class="text-primary mb-3"><i class="fas fa-envelope"></i> Contact Information</h6>
+                                
+                                <!-- Email -->
+                                <div class="mb-3">
+                                    <label for="{{ form.email.id_for_label }}" class="form-label fw-semibold">
+                                        <i class="fas fa-envelope"></i> Email Address
+                                    </label>
+                                    {{ form.email }}
+                                    <div class="form-text">We'll use this for notifications and password recovery</div>
+                                    {% if form.email.errors %}
+                                        <div class="text-danger small">{{ form.email.errors.0 }}</div>
+                                    {% endif %}
+                                </div>
+
+                                <!-- Account Status Display -->
+                                <div class="mb-3">
+                                    <label class="form-label fw-semibold">
+                                        <i class="fas fa-shield-alt"></i> Account Status
+                                    </label>
+                                    <div class="d-flex gap-3">
+                                        <span class="badge bg-{% if user.is_active %}success{% else %}danger{% endif %} fs-6">
+                                            <i class="fas fa-{% if user.is_active %}check{% else %}times{% endif %}"></i>
+                                            {% if user.is_active %}Active{% else %}Inactive{% endif %}
+                                        </span>
+                                        {% if user.is_staff %}
+                                            <span class="badge bg-primary fs-6">
+                                                <i class="fas fa-user-tie"></i> Staff
+                                            </span>
+                                        {% endif %}
+                                        {% if user == shop.owner %}
+                                            <span class="badge bg-warning fs-6">
+                                                <i class="fas fa-crown"></i> Owner
+                                            </span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+
+                                <!-- Member Since -->
+                                <div class="mb-3">
+                                    <label class="form-label fw-semibold">
+                                        <i class="fas fa-calendar-plus"></i> Member Since
+                                    </label>
+                                    <div class="fw-semibold text-muted">{{ user.date_joined|date:"F d, Y" }}</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Password Change Section -->
+                        <div class="row mt-4">
+                            <div class="col-12">
+                                <div class="card border-warning">
+                                    <div class="card-header bg-warning bg-opacity-10">
+                                        <h6 class="mb-0 text-warning">
+                                            <i class="fas fa-key"></i> Password Security
+                                        </h6>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="alert alert-info">
+                                            <i class="fas fa-info-circle"></i>
+                                            To change your password, use the separate password change form or contact your administrator.
+                                        </div>
+                                        <div class="row">
+                                            <div class="col-md-6">
+                                                <strong>Last Login:</strong>
+                                                {% if user.last_login %}
+                                                    {{ user.last_login|date:"M d, Y H:i" }}
+                                                {% else %}
+                                                    Never
+                                                {% endif %}
+                                            </div>
+                                            <div class="col-md-6">
+                                                <a href="{% url 'password_change' %}" class="btn btn-outline-warning btn-sm">
+                                                    <i class="fas fa-lock"></i> Change Password
+                                                </a>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Form Actions -->
+                        <div class="d-flex justify-content-between align-items-center mt-4 pt-3 border-top">
+                            <div class="form-text">
+                                <i class="fas fa-info-circle"></i>
+                                * Required fields must be completed
+                            </div>
+                            <div class="d-flex gap-2">
+                                <button type="submit" class="btn btn-success">
+                                    <i class="fas fa-save"></i> Save Changes
+                                </button>
+                                <a href="{% url 'inventory:user_profile' %}" class="btn btn-outline-secondary">
+                                    <i class="fas fa-times"></i> Cancel
+                                </a>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Additional Information -->
+            <div class="card shadow-sm mt-4">
+                <div class="card-header bg-light">
+                    <h6 class="mb-0"><i class="fas fa-info-circle"></i> Additional Information</h6>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h6 class="text-primary">Shop Details</h6>
+                            <ul class="list-unstyled small text-muted">
+                                <li><strong>Shop Name:</strong> {{ shop.name }}</li>
+                                <li><strong>Shop Owner:</strong> {{ shop.owner.get_full_name|default:shop.owner.username }}</li>
+                                <li><strong>Created:</strong> {{ shop.created_at|date:"M d, Y" }}</li>
+                                {% if shop.address %}<li><strong>Address:</strong> {{ shop.address }}</li>{% endif %}
+                                {% if shop.phone %}<li><strong>Phone:</strong> {{ shop.phone }}</li>{% endif %}
+                            </ul>
+                        </div>
+                        <div class="col-md-6">
+                            <h6 class="text-primary">Privacy & Security</h6>
+                            <ul class="list-unstyled small text-muted">
+                                <li>• Your information is kept confidential</li>
+                                <li>• Only shop members can view basic details</li>
+                                <li>• Use a strong, unique password</li>
+                                <li>• Log out when using shared computers</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const form = document.getElementById('profileForm');
+    const submitBtn = form.querySelector('button[type="submit"]');
+    
+    // Form validation
+    form.addEventListener('submit', function(e) {
+        const username = document.getElementById('{{ form.username.id_for_label }}').value.trim();
+        
+        if (!username) {
+            e.preventDefault();
+            alert('Username is required!');
+            return false;
+        }
+        
+        if (username.length < 3) {
+            e.preventDefault();
+            alert('Username must be at least 3 characters long!');
+            return false;
+        }
+        
+        // Show loading state
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving...';
+    });
+    
+    // Real-time validation feedback
+    const requiredFields = form.querySelectorAll('input[required]');
+    requiredFields.forEach(field => {
+        field.addEventListener('blur', function() {
+            if (this.value.trim() === '') {
+                this.classList.add('is-invalid');
+            } else {
+                this.classList.remove('is-invalid');
+                this.classList.add('is-valid');
+            }
+        });
+    });
+});
+</script>
+{% endblock %}

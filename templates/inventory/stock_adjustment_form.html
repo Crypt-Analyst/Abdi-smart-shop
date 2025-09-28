@@ -1,0 +1,293 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Record Stock Adjustment - {{ shop.name }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .adjustment-form {
+        max-width: 600px;
+        margin: 0 auto;
+    }
+    .movement-type-card {
+        border: 2px solid transparent;
+        cursor: pointer;
+        transition: all 0.3s;
+    }
+    .movement-type-card:hover {
+        border-color: #007bff;
+        transform: translateY(-2px);
+    }
+    .movement-type-card.selected {
+        border-color: #007bff;
+        background-color: #f8f9fa;
+    }
+    .quantity-input {
+        text-align: center;
+        font-size: 1.2rem;
+        font-weight: bold;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <!-- Page Header -->
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h2><i class="fas fa-plus-square text-success"></i> Record Stock Adjustment</h2>
+                    <p class="text-muted mb-0">Update product stock levels with proper tracking</p>
+                </div>
+                <div>
+                    <a href="{% url 'inventory:stock_movement_list' %}" class="btn btn-outline-secondary">
+                        <i class="fas fa-arrow-left"></i> Back to Movements
+                    </a>
+                </div>
+            </div>
+
+            <!-- Stock Adjustment Form -->
+            <div class="card shadow-sm adjustment-form">
+                <div class="card-header bg-light">
+                    <h5 class="mb-0"><i class="fas fa-edit"></i> Stock Adjustment Details</h5>
+                </div>
+                <div class="card-body">
+                    {% if form.errors %}
+                        <div class="alert alert-danger">
+                            <h6><i class="fas fa-exclamation-triangle"></i> Please correct the following errors:</h6>
+                            {{ form.errors }}
+                        </div>
+                    {% endif %}
+
+                    <form method="post" id="stockAdjustmentForm">
+                        {% csrf_token %}
+                        
+                        <!-- Product Selection -->
+                        <div class="mb-4">
+                            <label for="{{ form.product.id_for_label }}" class="form-label fw-semibold">
+                                <i class="fas fa-box"></i> Product *
+                            </label>
+                            {{ form.product }}
+                            <div class="form-text">Select the product to adjust stock for</div>
+                            {% if form.product.errors %}
+                                <div class="text-danger small">{{ form.product.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+
+                        <!-- Current Stock Display -->
+                        <div class="mb-4" id="currentStockDisplay" style="display: none;">
+                            <div class="alert alert-info">
+                                <i class="fas fa-info-circle"></i>
+                                Current Stock: <strong id="currentStockValue">0</strong> units
+                            </div>
+                        </div>
+
+                        <!-- Movement Type Selection -->
+                        <div class="mb-4">
+                            <label class="form-label fw-semibold">
+                                <i class="fas fa-exchange-alt"></i> Movement Type *
+                            </label>
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <div class="movement-type-card card h-100 text-center p-3" data-type="stock_in">
+                                        <i class="fas fa-plus-circle text-success fa-2x mb-2"></i>
+                                        <h6>Stock In</h6>
+                                        <small class="text-muted">Add inventory</small>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="movement-type-card card h-100 text-center p-3" data-type="stock_out">
+                                        <i class="fas fa-minus-circle text-danger fa-2x mb-2"></i>
+                                        <h6>Stock Out</h6>
+                                        <small class="text-muted">Remove inventory</small>
+                                    </div>
+                                </div>
+                            </div>
+                            {{ form.movement_type }}
+                            {% if form.movement_type.errors %}
+                                <div class="text-danger small mt-1">{{ form.movement_type.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+
+                        <!-- Quantity Input -->
+                        <div class="mb-4">
+                            <label for="{{ form.quantity.id_for_label }}" class="form-label fw-semibold">
+                                <i class="fas fa-calculator"></i> Quantity *
+                            </label>
+                            <div class="input-group">
+                                <button class="btn btn-outline-secondary" type="button" id="decreaseQty">
+                                    <i class="fas fa-minus"></i>
+                                </button>
+                                {{ form.quantity }}
+                                <button class="btn btn-outline-secondary" type="button" id="increaseQty">
+                                    <i class="fas fa-plus"></i>
+                                </button>
+                            </div>
+                            <div class="form-text">Enter the quantity to adjust (positive number)</div>
+                            {% if form.quantity.errors %}
+                                <div class="text-danger small">{{ form.quantity.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+
+                        <!-- Reference Number -->
+                        <div class="mb-4">
+                            <label for="{{ form.reference_number.id_for_label }}" class="form-label fw-semibold">
+                                <i class="fas fa-hashtag"></i> Reference Number
+                            </label>
+                            {{ form.reference_number }}
+                            <div class="form-text">Optional reference (e.g., receipt number, batch code)</div>
+                            {% if form.reference_number.errors %}
+                                <div class="text-danger small">{{ form.reference_number.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+
+                        <!-- Notes -->
+                        <div class="mb-4">
+                            <label for="{{ form.notes.id_for_label }}" class="form-label fw-semibold">
+                                <i class="fas fa-sticky-note"></i> Notes
+                            </label>
+                            {{ form.notes }}
+                            <div class="form-text">Optional notes about this adjustment</div>
+                            {% if form.notes.errors %}
+                                <div class="text-danger small">{{ form.notes.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+
+                        <!-- Submit Buttons -->
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-success flex-fill">
+                                <i class="fas fa-save"></i> Record Adjustment
+                            </button>
+                            <a href="{% url 'inventory:stock_movement_list' %}" class="btn btn-outline-secondary">
+                                <i class="fas fa-times"></i> Cancel
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Help Section -->
+            <div class="card mt-4 adjustment-form">
+                <div class="card-header bg-light">
+                    <h6 class="mb-0"><i class="fas fa-question-circle"></i> Help & Guidelines</h6>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h6 class="text-success"><i class="fas fa-plus-circle"></i> Stock In</h6>
+                            <ul class="list-unstyled small text-muted">
+                                <li>• New product arrivals</li>
+                                <li>• Returns from customers</li>
+                                <li>• Found inventory</li>
+                                <li>• Correction adjustments</li>
+                            </ul>
+                        </div>
+                        <div class="col-md-6">
+                            <h6 class="text-danger"><i class="fas fa-minus-circle"></i> Stock Out</h6>
+                            <ul class="list-unstyled small text-muted">
+                                <li>• Damaged products</li>
+                                <li>• Theft or loss</li>
+                                <li>• Expired items</li>
+                                <li>• Correction adjustments</li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="alert alert-warning small mt-3">
+                        <i class="fas fa-info-circle"></i>
+                        <strong>Note:</strong> All stock adjustments are permanently recorded and cannot be deleted. Make sure your entries are accurate.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const productSelect = document.getElementById('{{ form.product.id_for_label }}');
+    const movementTypeInput = document.getElementById('{{ form.movement_type.id_for_label }}');
+    const quantityInput = document.getElementById('{{ form.quantity.id_for_label }}');
+    const currentStockDisplay = document.getElementById('currentStockDisplay');
+    const currentStockValue = document.getElementById('currentStockValue');
+    const movementTypeCards = document.querySelectorAll('.movement-type-card');
+    const decreaseBtn = document.getElementById('decreaseQty');
+    const increaseBtn = document.getElementById('increaseQty');
+
+    // Product stock data (this would normally come from an AJAX call)
+    const productStocks = {
+        {% for product in products %}
+        '{{ product.pk }}': {{ product.stock_quantity }},
+        {% endfor %}
+    };
+
+    // Movement type selection
+    movementTypeCards.forEach(card => {
+        card.addEventListener('click', function() {
+            movementTypeCards.forEach(c => c.classList.remove('selected'));
+            this.classList.add('selected');
+            movementTypeInput.value = this.dataset.type;
+        });
+    });
+
+    // Product selection handler
+    productSelect.addEventListener('change', function() {
+        const productId = this.value;
+        if (productId && productStocks[productId] !== undefined) {
+            currentStockValue.textContent = productStocks[productId];
+            currentStockDisplay.style.display = 'block';
+        } else {
+            currentStockDisplay.style.display = 'none';
+        }
+    });
+
+    // Quantity controls
+    decreaseBtn.addEventListener('click', function() {
+        const currentValue = parseInt(quantityInput.value) || 0;
+        if (currentValue > 1) {
+            quantityInput.value = currentValue - 1;
+        }
+    });
+
+    increaseBtn.addEventListener('click', function() {
+        const currentValue = parseInt(quantityInput.value) || 0;
+        quantityInput.value = currentValue + 1;
+    });
+
+    // Form validation
+    document.getElementById('stockAdjustmentForm').addEventListener('submit', function(e) {
+        if (!movementTypeInput.value) {
+            e.preventDefault();
+            alert('Please select a movement type (Stock In or Stock Out)');
+            return false;
+        }
+        
+        const quantity = parseInt(quantityInput.value);
+        if (!quantity || quantity <= 0) {
+            e.preventDefault();
+            alert('Please enter a valid quantity greater than 0');
+            quantityInput.focus();
+            return false;
+        }
+    });
+
+    // Initialize form
+    quantityInput.classList.add('quantity-input');
+    
+    // Set initial movement type if form has errors
+    if (movementTypeInput.value) {
+        const selectedCard = document.querySelector(`[data-type="${movementTypeInput.value}"]`);
+        if (selectedCard) {
+            selectedCard.classList.add('selected');
+        }
+    }
+    
+    // Trigger product change if product is pre-selected
+    if (productSelect.value) {
+        productSelect.dispatchEvent(new Event('change'));
+    }
+});
+</script>
+{% endblock %}

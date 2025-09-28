@@ -1,0 +1,213 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Categories - {{ shop.name }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .category-card {
+        border: none;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        transition: transform 0.2s;
+    }
+    .category-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+    }
+    .category-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    }
+    .product-count {
+        font-size: 1.2rem;
+        font-weight: 600;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <!-- Page Header -->
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h2><i class="fas fa-tags text-primary"></i> Product Categories</h2>
+                    <p class="text-muted mb-0">Organize your products into categories for better management</p>
+                </div>
+                <div>
+                    <a href="{% url 'inventory:category_create' %}" class="btn btn-primary">
+                        <i class="fas fa-plus"></i> Add New Category
+                    </a>
+                </div>
+            </div>
+
+            <!-- Search and Filter -->
+            <div class="row mb-4">
+                <div class="col-md-6">
+                    <form method="GET" class="d-flex">
+                        <input type="text" class="form-control" name="search" 
+                               value="{{ search_query }}" placeholder="Search categories...">
+                        <button type="submit" class="btn btn-outline-primary ms-2">
+                            <i class="fas fa-search"></i>
+                        </button>
+                        {% if search_query %}
+                        <a href="{% url 'inventory:category_list' %}" class="btn btn-outline-secondary ms-2">
+                            <i class="fas fa-times"></i>
+                        </a>
+                        {% endif %}
+                    </form>
+                </div>
+                <div class="col-md-6 text-end">
+                    <small class="text-muted">{{ categories|length }} categories found</small>
+                </div>
+            </div>
+
+            <!-- Categories Grid -->
+            {% if categories %}
+                <div class="row">
+                    {% for category in categories %}
+                    <div class="col-lg-4 col-md-6 mb-4">
+                        <div class="card category-card h-100">
+                            <div class="card-header category-header text-white text-center py-3">
+                                <h5 class="mb-1">{{ category.name }}</h5>
+                                <div class="product-count">
+                                    {{ category.products.count }} 
+                                    product{{ category.products.count|pluralize }}
+                                </div>
+                            </div>
+                            <div class="card-body">
+                                {% if category.description %}
+                                    <p class="card-text text-muted">{{ category.description|truncatewords:15 }}</p>
+                                {% else %}
+                                    <p class="card-text text-muted fst-italic">No description provided</p>
+                                {% endif %}
+                                
+                                <!-- Category Stats -->
+                                <div class="row text-center mt-3">
+                                    <div class="col-6">
+                                        <div class="border-end">
+                                            <div class="fw-semibold text-success">
+                                                {{ category.products.filter.is_active=True.count }}
+                                            </div>
+                                            <small class="text-muted">Active</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-6">
+                                        <div class="fw-semibold text-info">
+                                            {% with low_stock=category.products.filter.quantity_in_stock__lte=F.minimum_stock_level.count %}
+                                                {{ low_stock|default:0 }}
+                                            {% endwith %}
+                                        </div>
+                                        <small class="text-muted">Low Stock</small>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="card-footer bg-light">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <small class="text-muted">
+                                        Created: {{ category.created_at|date:"M d, Y" }}
+                                    </small>
+                                    <div class="btn-group btn-group-sm">
+                                        <a href="{% url 'inventory:category_update' category.pk %}" 
+                                           class="btn btn-outline-primary" title="Edit Category">
+                                            <i class="fas fa-edit"></i>
+                                        </a>
+                                        <a href="{% url 'inventory:category_delete' category.pk %}" 
+                                           class="btn btn-outline-danger" title="Delete Category">
+                                            <i class="fas fa-trash"></i>
+                                        </a>
+                                        <a href="{% url 'inventory:product_list' %}?category={{ category.pk }}" 
+                                           class="btn btn-outline-info" title="View Products">
+                                            <i class="fas fa-eye"></i>
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <!-- Quick Actions -->
+                <div class="row mt-4">
+                    <div class="col-12">
+                        <div class="card border-0 bg-light">
+                            <div class="card-body">
+                                <h6><i class="fas fa-bolt text-warning"></i> Quick Actions</h6>
+                                <div class="d-flex flex-wrap gap-2">
+                                    <a href="{% url 'inventory:category_create' %}" class="btn btn-outline-primary btn-sm">
+                                        <i class="fas fa-plus"></i> Add Category
+                                    </a>
+                                    <a href="{% url 'inventory:product_create' %}" class="btn btn-outline-success btn-sm">
+                                        <i class="fas fa-box"></i> Add Product
+                                    </a>
+                                    <button class="btn btn-outline-info btn-sm" onclick="exportCategories()">
+                                        <i class="fas fa-download"></i> Export List
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            {% else %}
+                <!-- Empty State -->
+                <div class="row">
+                    <div class="col-12">
+                        <div class="text-center py-5">
+                            <i class="fas fa-tags fa-4x text-muted mb-4"></i>
+                            <h4 class="text-muted">
+                                {% if search_query %}
+                                    No categories found matching "{{ search_query }}"
+                                {% else %}
+                                    No Categories Yet
+                                {% endif %}
+                            </h4>
+                            <p class="text-muted mb-4">
+                                {% if search_query %}
+                                    Try adjusting your search terms or browse all categories.
+                                {% else %}
+                                    Categories help organize your products for better inventory management.
+                                {% endif %}
+                            </p>
+                            {% if search_query %}
+                                <a href="{% url 'inventory:category_list' %}" class="btn btn-outline-secondary me-2">
+                                    <i class="fas fa-list"></i> View All Categories
+                                </a>
+                            {% endif %}
+                            <a href="{% url 'inventory:category_create' %}" class="btn btn-primary">
+                                <i class="fas fa-plus"></i> Create First Category
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function exportCategories() {
+    // Simple CSV export functionality
+    let csvContent = "Category Name,Description,Product Count,Created Date\n";
+    
+    {% for category in categories %}
+        csvContent += "{{ category.name|escapejs }}," + 
+                     "{{ category.description|default:''|escapejs }}," + 
+                     "{{ category.products.count }}," + 
+                     "{{ category.created_at|date:'Y-m-d' }}\n";
+    {% endfor %}
+    
+    const blob = new Blob([csvContent], { type: 'text/csv' });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'categories_{{ shop.name|slugify }}_{{ "now"|date:"Y-m-d" }}.csv';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    window.URL.revokeObjectURL(url);
+}
+</script>
+{% endblock %}

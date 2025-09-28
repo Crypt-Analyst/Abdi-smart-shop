@@ -259,4 +259,20 @@
         box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
     }
 </style>
-{% endblock %}
+
+<!-- Bootstrap JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+
+<!-- Demo credential auto-fill script -->
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Auto-fill demo credentials when demo info is clicked
+    document.querySelector('.demo-credentials').addEventListener('click', function() {
+        document.getElementById('id_username').value = 'admin';
+        document.getElementById('id_password').value = 'StockFlow2025!';
+    });
+});
+</script>
+
+</body>
+</html>

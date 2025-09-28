@@ -1,0 +1,235 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Sales History - {{ shop.name }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .sale-card {
+        border-left: 4px solid #28a745;
+    }
+    .payment-badge {
+        font-size: 0.8rem;
+    }
+    .total-amount {
+        font-weight: 600;
+        color: #28a745;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <!-- Page Header -->
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h2><i class="fas fa-chart-line text-success"></i> Sales History</h2>
+                    <p class="text-muted mb-0">Track and manage all sales transactions</p>
+                </div>
+                <div>
+                    <a href="{% url 'inventory:sale_create' %}" class="btn btn-success">
+                        <i class="fas fa-plus"></i> Record New Sale
+                    </a>
+                    <a href="{% url 'inventory:export_data' %}" class="btn btn-outline-primary">
+                        <i class="fas fa-download"></i> Export Data
+                    </a>
+                </div>
+            </div>
+
+            <!-- Sales Summary Cards -->
+            <div class="row mb-4">
+                <div class="col-md-3">
+                    <div class="card border-0 shadow-sm">
+                        <div class="card-body text-center">
+                            <i class="fas fa-shopping-cart fa-2x text-primary mb-2"></i>
+                            <h4 class="mb-0">{{ total_sales }}</h4>
+                            <small class="text-muted">Total Sales</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card border-0 shadow-sm">
+                        <div class="card-body text-center">
+                            <i class="fas fa-money-bill-wave fa-2x text-success mb-2"></i>
+                            <h4 class="mb-0">{{ shop.currency }} {{ total_revenue|floatformat:2 }}</h4>
+                            <small class="text-muted">Total Revenue</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card border-0 shadow-sm">
+                        <div class="card-body text-center">
+                            <i class="fas fa-calendar-day fa-2x text-info mb-2"></i>
+                            <h4 class="mb-0">{{ shop.currency }} {{ today_sales|floatformat:2 }}</h4>
+                            <small class="text-muted">Today's Sales</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card border-0 shadow-sm">
+                        <div class="card-body text-center">
+                            <i class="fas fa-chart-bar fa-2x text-warning mb-2"></i>
+                            <h4 class="mb-0">{{ shop.currency }} {{ avg_sale|floatformat:2 }}</h4>
+                            <small class="text-muted">Average Sale</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Filters -->
+            <div class="card shadow-sm mb-4">
+                <div class="card-body">
+                    <form method="GET" class="row g-3">
+                        <div class="col-md-3">
+                            <label class="form-label">Search Product</label>
+                            <input type="text" class="form-control" name="search" 
+                                   value="{{ request.GET.search }}" placeholder="Product name...">
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label">Payment Method</label>
+                            <select class="form-select" name="payment_method">
+                                <option value="">All Methods</option>
+                                <option value="cash" {% if request.GET.payment_method == 'cash' %}selected{% endif %}>Cash</option>
+                                <option value="mpesa" {% if request.GET.payment_method == 'mpesa' %}selected{% endif %}>M-Pesa</option>
+                                <option value="card" {% if request.GET.payment_method == 'card' %}selected{% endif %}>Card</option>
+                                <option value="credit" {% if request.GET.payment_method == 'credit' %}selected{% endif %}>Credit</option>
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label">From Date</label>
+                            <input type="date" class="form-control" name="date_from" 
+                                   value="{{ request.GET.date_from }}">
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label">To Date</label>
+                            <input type="date" class="form-control" name="date_to" 
+                                   value="{{ request.GET.date_to }}">
+                        </div>
+                        <div class="col-md-3 d-flex align-items-end">
+                            <button type="submit" class="btn btn-primary me-2">
+                                <i class="fas fa-filter"></i> Filter
+                            </button>
+                            <a href="{% url 'inventory:sale_list' %}" class="btn btn-outline-secondary">
+                                <i class="fas fa-times"></i> Clear
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Sales List -->
+            <div class="card shadow-sm">
+                <div class="card-header bg-light">
+                    <h5 class="mb-0">Recent Sales ({{ sales.paginator.count }} total)</h5>
+                </div>
+                <div class="card-body p-0">
+                    {% if sales %}
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0">
+                                <thead class="bg-light">
+                                    <tr>
+                                        <th>Date & Time</th>
+                                        <th>Product</th>
+                                        <th>Quantity</th>
+                                        <th>Unit Price</th>
+                                        <th>Total Amount</th>
+                                        <th>Payment Method</th>
+                                        <th>Profit</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for sale in sales %}
+                                    <tr>
+                                        <td>
+                                            <div class="fw-semibold">{{ sale.sale_date|date:"M d, Y" }}</div>
+                                            <small class="text-muted">{{ sale.sale_date|time:"H:i" }}</small>
+                                        </td>
+                                        <td>
+                                            <div class="fw-semibold">{{ sale.product.name }}</div>
+                                            <small class="text-muted">{{ sale.product.category.name }}</small>
+                                        </td>
+                                        <td>
+                                            <span class="badge bg-primary">{{ sale.quantity_sold }}</span>
+                                        </td>
+                                        <td>{{ shop.currency }} {{ sale.unit_price|floatformat:2 }}</td>
+                                        <td class="total-amount">{{ shop.currency }} {{ sale.total_amount|floatformat:2 }}</td>
+                                        <td>
+                                            {% if sale.payment_method == 'cash' %}
+                                                <span class="badge bg-success payment-badge">Cash</span>
+                                            {% elif sale.payment_method == 'mpesa' %}
+                                                <span class="badge bg-info payment-badge">M-Pesa</span>
+                                            {% elif sale.payment_method == 'card' %}
+                                                <span class="badge bg-primary payment-badge">Card</span>
+                                            {% else %}
+                                                <span class="badge bg-warning payment-badge">{{ sale.get_payment_method_display }}</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            {% if sale.profit %}
+                                                <span class="text-success">{{ shop.currency }} {{ sale.profit|floatformat:2 }}</span>
+                                            {% else %}
+                                                <span class="text-muted">-</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            <div class="btn-group btn-group-sm">
+                                                <button class="btn btn-outline-info btn-sm" title="View Details">
+                                                    <i class="fas fa-eye"></i>
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- Pagination -->
+                        {% if sales.has_other_pages %}
+                        <div class="card-footer bg-light">
+                            <nav aria-label="Sales pagination">
+                                <ul class="pagination justify-content-center mb-0">
+                                    {% if sales.has_previous %}
+                                        <li class="page-item">
+                                            <a class="page-link" href="?page=1{% if request.GET.search %}&search={{ request.GET.search }}{% endif %}">First</a>
+                                        </li>
+                                        <li class="page-item">
+                                            <a class="page-link" href="?page={{ sales.previous_page_number }}{% if request.GET.search %}&search={{ request.GET.search }}{% endif %}">Previous</a>
+                                        </li>
+                                    {% endif %}
+
+                                    <li class="page-item active">
+                                        <span class="page-link">Page {{ sales.number }} of {{ sales.paginator.num_pages }}</span>
+                                    </li>
+
+                                    {% if sales.has_next %}
+                                        <li class="page-item">
+                                            <a class="page-link" href="?page={{ sales.next_page_number }}{% if request.GET.search %}&search={{ request.GET.search }}{% endif %}">Next</a>
+                                        </li>
+                                        <li class="page-item">
+                                            <a class="page-link" href="?page={{ sales.paginator.num_pages }}{% if request.GET.search %}&search={{ request.GET.search }}{% endif %}">Last</a>
+                                        </li>
+                                    {% endif %}
+                                </ul>
+                            </nav>
+                        </div>
+                        {% endif %}
+                    {% else %}
+                        <div class="text-center py-5">
+                            <i class="fas fa-shopping-cart fa-3x text-muted mb-3"></i>
+                            <h4>No Sales Found</h4>
+                            <p class="text-muted">No sales match your current filters.</p>
+                            <a href="{% url 'inventory:sale_create' %}" class="btn btn-success">
+                                <i class="fas fa-plus"></i> Record First Sale
+                            </a>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

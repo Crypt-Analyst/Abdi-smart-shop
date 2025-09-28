@@ -16,6 +16,7 @@ from io import BytesIO
 
 from .models import Product, Category, Sale, StockMovement, Supplier, Shop, UserProfile
 from .forms import ProductForm, SaleForm, StockMovementForm, ShopRegistrationForm, ShopOwnerRegistrationForm, UserProfileForm
+from .additional_forms import CategoryForm, SupplierForm, UserUpdateForm
 
 
 # Utility Functions
@@ -604,6 +605,383 @@ def api_dashboard_data(request):
         'low_stock_count': low_stock_count,
         'total_stock_value': float(total_stock_value or 0),
     })
+
+
+# Category Management Views
+@login_required
+def category_list(request):
+    """List all categories for the user's shop"""
+    user_shop = get_user_shop(request.user)
+    
+    if not user_shop:
+        messages.error(request, 'Please register your shop first.')
+        return redirect('inventory:shop_registration')
+    
+    categories = user_shop.categories.all().order_by('name')
+    
+    # Search functionality
+    search_query = request.GET.get('search', '')
+    if search_query:
+        categories = categories.filter(name__icontains=search_query)
+    
+    context = {
+        'shop': user_shop,
+        'categories': categories,
+        'search_query': search_query,
+    }
+    return render(request, 'inventory/category_list.html', context)
+
+
+@login_required
+def category_create(request):
+    """Create a new category"""
+    user_shop = get_user_shop(request.user)
+    
+    if not user_shop:
+        messages.error(request, 'Please register your shop first.')
+        return redirect('inventory:shop_registration')
+    
+    if request.method == 'POST':
+        form = CategoryForm(request.POST)
+        if form.is_valid():
+            category = form.save(commit=False)
+            category.shop = user_shop
+            category.save()
+            messages.success(request, f'Category "{category.name}" created successfully.')
+            return redirect('inventory:category_list')
+    else:
+        form = CategoryForm()
+    
+    context = {
+        'shop': user_shop,
+        'form': form,
+        'title': 'Create New Category'
+    }
+    return render(request, 'inventory/category_form.html', context)
+
+
+@login_required
+def category_update(request, pk):
+    """Update an existing category"""
+    user_shop = get_user_shop(request.user)
+    
+    if not user_shop:
+        messages.error(request, 'Please register your shop first.')
+        return redirect('inventory:shop_registration')
+    
+    category = get_object_or_404(Category, pk=pk, shop=user_shop)
+    
+    if request.method == 'POST':
+        form = CategoryForm(request.POST, instance=category)
+        if form.is_valid():
+            form.save()
+            messages.success(request, f'Category "{category.name}" updated successfully.')
+            return redirect('inventory:category_list')
+    else:
+        form = CategoryForm(instance=category)
+    
+    context = {
+        'shop': user_shop,
+        'form': form,
+        'category': category,
+        'title': 'Edit Category'
+    }
+    return render(request, 'inventory/category_form.html', context)
+
+
+@login_required
+def category_delete(request, pk):
+    """Delete a category"""
+    user_shop = get_user_shop(request.user)
+    
+    if not user_shop:
+        messages.error(request, 'Please register your shop first.')
+        return redirect('inventory:shop_registration')
+    
+    category = get_object_or_404(Category, pk=pk, shop=user_shop)
+    
+    # Check if category has products
+    product_count = category.products.filter(is_active=True).count()
+    
+    if request.method == 'POST':
+        if product_count > 0:
+            messages.error(request, f'Cannot delete category "{category.name}" because it has {product_count} active products.')
+        else:
+            category_name = category.name
+            category.delete()
+            messages.success(request, f'Category "{category_name}" deleted successfully.')
+        return redirect('inventory:category_list')
+    
+    context = {
+        'shop': user_shop,
+        'category': category,
+        'product_count': product_count,
+    }
+    return render(request, 'inventory/category_confirm_delete.html', context)
+
+
+# Supplier Management Views
+@login_required
+def supplier_list(request):
+    """List all suppliers for the user's shop"""
+    user_shop = get_user_shop(request.user)
+    
+    if not user_shop:
+        messages.error(request, 'Please register your shop first.')
+        return redirect('inventory:shop_registration')
+    
+    suppliers = user_shop.suppliers.all().order_by('name')
+    
+    # Search functionality
+    search_query = request.GET.get('search', '')
+    if search_query:
+        suppliers = suppliers.filter(
+            Q(name__icontains=search_query) | 
+            Q(contact_person__icontains=search_query)
+        )
+    
+    context = {
+        'shop': user_shop,
+        'suppliers': suppliers,
+        'search_query': search_query,
+    }
+    return render(request, 'inventory/supplier_list.html', context)
+
+
+@login_required
+def supplier_create(request):
+    """Create a new supplier"""
+    user_shop = get_user_shop(request.user)
+    
+    if not user_shop:
+        messages.error(request, 'Please register your shop first.')
+        return redirect('inventory:shop_registration')
+    
+    if request.method == 'POST':
+        form = SupplierForm(request.POST)
+        if form.is_valid():
+            supplier = form.save(commit=False)
+            supplier.shop = user_shop
+            supplier.save()
+            messages.success(request, f'Supplier "{supplier.name}" created successfully.')
+            return redirect('inventory:supplier_list')
+    else:
+        form = SupplierForm()
+    
+    context = {
+        'shop': user_shop,
+        'form': form,
+        'title': 'Add New Supplier'
+    }
+    return render(request, 'inventory/supplier_form.html', context)
+
+
+@login_required
+def supplier_update(request, pk):
+    """Update an existing supplier"""
+    user_shop = get_user_shop(request.user)
+    
+    if not user_shop:
+        messages.error(request, 'Please register your shop first.')
+        return redirect('inventory:shop_registration')
+    
+    supplier = get_object_or_404(Supplier, pk=pk, shop=user_shop)
+    
+    if request.method == 'POST':
+        form = SupplierForm(request.POST, instance=supplier)
+        if form.is_valid():
+            form.save()
+            messages.success(request, f'Supplier "{supplier.name}" updated successfully.')
+            return redirect('inventory:supplier_list')
+    else:
+        form = SupplierForm(instance=supplier)
+    
+    context = {
+        'shop': user_shop,
+        'form': form,
+        'supplier': supplier,
+        'title': 'Edit Supplier'
+    }
+    return render(request, 'inventory/supplier_form.html', context)
+
+
+@login_required
+def supplier_delete(request, pk):
+    """Delete a supplier"""
+    user_shop = get_user_shop(request.user)
+    
+    if not user_shop:
+        messages.error(request, 'Please register your shop first.')
+        return redirect('inventory:shop_registration')
+    
+    supplier = get_object_or_404(Supplier, pk=pk, shop=user_shop)
+    
+    # Check if supplier has products
+    product_count = supplier.products.filter(is_active=True).count()
+    
+    if request.method == 'POST':
+        if product_count > 0:
+            messages.error(request, f'Cannot delete supplier "{supplier.name}" because it has {product_count} active products.')
+        else:
+            supplier_name = supplier.name
+            supplier.delete()
+            messages.success(request, f'Supplier "{supplier_name}" deleted successfully.')
+        return redirect('inventory:supplier_list')
+    
+    context = {
+        'shop': user_shop,
+        'supplier': supplier,
+        'product_count': product_count,
+    }
+    return render(request, 'inventory/supplier_confirm_delete.html', context)
+
+
+# Stock Movement Views
+@login_required
+def stock_movement_list(request):
+    """List all stock movements for the user's shop"""
+    user_shop = get_user_shop(request.user)
+    
+    if not user_shop:
+        messages.error(request, 'Please register your shop first.')
+        return redirect('inventory:shop_registration')
+    
+    movements = user_shop.stockmovements.all().order_by('-created_at')
+    
+    # Filter by movement type
+    movement_type = request.GET.get('type', '')
+    if movement_type:
+        movements = movements.filter(movement_type=movement_type)
+    
+    # Filter by product
+    product_id = request.GET.get('product', '')
+    if product_id:
+        movements = movements.filter(product_id=product_id)
+    
+    # Pagination
+    paginator = Paginator(movements, 20)
+    page = request.GET.get('page')
+    movements = paginator.get_page(page)
+    
+    # Get products for filter dropdown
+    products = user_shop.products.filter(is_active=True).order_by('name')
+    
+    context = {
+        'shop': user_shop,
+        'movements': movements,
+        'products': products,
+        'movement_type': movement_type,
+        'selected_product': product_id,
+    }
+    return render(request, 'inventory/stock_movement_list.html', context)
+
+
+@login_required
+def stock_adjustment_create(request):
+    """Create a new stock adjustment (add or remove stock)"""
+    user_shop = get_user_shop(request.user)
+    
+    if not user_shop:
+        messages.error(request, 'Please register your shop first.')
+        return redirect('inventory:shop_registration')
+    
+    if request.method == 'POST':
+        form = StockMovementForm(request.POST)
+        if form.is_valid():
+            movement = form.save(commit=False)
+            movement.shop = user_shop
+            movement.user = request.user
+            
+            # Update product stock
+            product = movement.product
+            if movement.movement_type in ['stock_in', 'purchase', 'return_from_customer']:
+                product.quantity_in_stock += movement.quantity
+            else:  # stock_out, sale, damage, theft, return_to_supplier
+                if product.quantity_in_stock >= movement.quantity:
+                    product.quantity_in_stock -= movement.quantity
+                else:
+                    form.add_error('quantity', f'Insufficient stock. Available: {product.quantity_in_stock}')
+                    context = {
+                        'shop': user_shop,
+                        'form': form,
+                        'title': 'Stock Adjustment'
+                    }
+                    return render(request, 'inventory/stock_movement_form.html', context)
+            
+            product.save()
+            movement.save()
+            
+            messages.success(request, f'Stock adjustment recorded successfully. {product.name} stock updated.')
+            
+            if 'save_and_new' in request.POST:
+                return redirect('inventory:stock_adjustment_create')
+            return redirect('inventory:stock_movement_list')
+    else:
+        form = StockMovementForm()
+        # Filter products by user's shop
+        form.fields['product'].queryset = user_shop.products.filter(is_active=True)
+    
+    context = {
+        'shop': user_shop,
+        'form': form,
+        'title': 'Stock Adjustment'
+    }
+    return render(request, 'inventory/stock_movement_form.html', context)
+
+
+# User Profile Management Views
+@login_required
+def user_profile(request):
+    """View user profile"""
+    try:
+        profile = request.user.userprofile
+    except:
+        # Create profile if it doesn't exist
+        from .models import UserProfile
+        profile = UserProfile.objects.create(user=request.user)
+    
+    user_shop = get_user_shop(request.user)
+    
+    context = {
+        'profile': profile,
+        'shop': user_shop,
+        'user': request.user,
+    }
+    return render(request, 'inventory/user_profile.html', context)
+
+
+@login_required
+def user_profile_edit(request):
+    """Edit user profile"""
+    try:
+        profile = request.user.userprofile
+    except:
+        # Create profile if it doesn't exist
+        from .models import UserProfile
+        profile = UserProfile.objects.create(user=request.user)
+    
+    user_shop = get_user_shop(request.user)
+    
+    if request.method == 'POST':
+        user_form = UserUpdateForm(request.POST, instance=request.user)
+        profile_form = UserProfileForm(request.POST, instance=profile)
+        
+        if user_form.is_valid() and profile_form.is_valid():
+            user_form.save()
+            profile_form.save()
+            messages.success(request, 'Your profile has been updated successfully.')
+            return redirect('inventory:user_profile')
+    else:
+        user_form = UserUpdateForm(instance=request.user)
+        profile_form = UserProfileForm(instance=profile)
+    
+    context = {
+        'user_form': user_form,
+        'profile_form': profile_form,
+        'profile': profile,
+        'shop': user_shop,
+    }
+    return render(request, 'inventory/user_profile_edit.html', context)
 
 
 # Custom Login View

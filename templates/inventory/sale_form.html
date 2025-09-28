@@ -1,0 +1,299 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ title|default:"Record Sale" }} - {{ shop.name }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .product-info {
+        background: #f8f9fa;
+        border-radius: 8px;
+        padding: 15px;
+        margin-bottom: 20px;
+    }
+    .stock-info {
+        font-size: 0.9rem;
+    }
+    .calculation-display {
+        font-size: 1.1rem;
+        font-weight: 600;
+    }
+    .form-control:focus {
+        border-color: #28a745;
+        box-shadow: 0 0 0 0.2rem rgba(40, 167, 69, 0.25);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <!-- Page Header -->
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h2><i class="fas fa-cash-register text-success"></i> {{ title|default:"Record New Sale" }}</h2>
+                    <p class="text-muted mb-0">Add a new sale transaction to your records</p>
+                </div>
+                <a href="{% url 'inventory:sale_list' %}" class="btn btn-outline-primary">
+                    <i class="fas fa-list"></i> View Sales History
+                </a>
+            </div>
+
+            <!-- Sale Form -->
+            <div class="card shadow-sm">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0"><i class="fas fa-shopping-cart"></i> Sale Information</h5>
+                </div>
+                <div class="card-body">
+                    {% if messages %}
+                        {% for message in messages %}
+                            <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                                {{ message }}
+                                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+
+                    <form method="post" id="saleForm">
+                        {% csrf_token %}
+                        
+                        <div class="row">
+                            <!-- Product Selection -->
+                            <div class="col-md-12 mb-3">
+                                <label for="{{ form.product.id_for_label }}" class="form-label fw-semibold">
+                                    <i class="fas fa-box text-primary"></i> Select Product *
+                                </label>
+                                {{ form.product }}
+                                {% if form.product.errors %}
+                                    <div class="text-danger small mt-1">
+                                        {% for error in form.product.errors %}
+                                            <div>{{ error }}</div>
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+                                
+                                <!-- Product Info Display -->
+                                <div id="productInfo" class="product-info mt-3" style="display: none;">
+                                    <div class="row">
+                                        <div class="col-md-6">
+                                            <h6 class="mb-2">Product Details</h6>
+                                            <div class="stock-info">
+                                                <div><strong>Current Stock:</strong> <span id="currentStock">-</span> units</div>
+                                                <div><strong>Selling Price:</strong> {{ shop.currency }} <span id="sellingPrice">-</span></div>
+                                                <div><strong>Category:</strong> <span id="productCategory">-</span></div>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <h6 class="mb-2">Stock Status</h6>
+                                            <div class="stock-info">
+                                                <div><strong>Minimum Level:</strong> <span id="minStock">-</span> units</div>
+                                                <div><strong>Status:</strong> <span id="stockStatus">-</span></div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <!-- Quantity -->
+                            <div class="col-md-6 mb-3">
+                                <label for="{{ form.quantity_sold.id_for_label }}" class="form-label fw-semibold">
+                                    <i class="fas fa-sort-numeric-up text-info"></i> Quantity Sold *
+                                </label>
+                                {{ form.quantity_sold }}
+                                {% if form.quantity_sold.errors %}
+                                    <div class="text-danger small mt-1">
+                                        {% for error in form.quantity_sold.errors %}
+                                            <div>{{ error }}</div>
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+                            </div>
+
+                            <!-- Unit Price -->
+                            <div class="col-md-6 mb-3">
+                                <label for="{{ form.unit_price.id_for_label }}" class="form-label fw-semibold">
+                                    <i class="fas fa-money-bill text-success"></i> Unit Price ({{ shop.currency }}) *
+                                </label>
+                                {{ form.unit_price }}
+                                {% if form.unit_price.errors %}
+                                    <div class="text-danger small mt-1">
+                                        {% for error in form.unit_price.errors %}
+                                            <div>{{ error }}</div>
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <!-- Total Calculation Display -->
+                        <div class="row mb-3">
+                            <div class="col-12">
+                                <div class="alert alert-info d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <strong>Total Amount:</strong>
+                                        <span class="calculation-display text-primary">{{ shop.currency }} <span id="totalAmount">0.00</span></span>
+                                    </div>
+                                    <div>
+                                        <strong>Expected Profit:</strong>
+                                        <span class="calculation-display text-success">{{ shop.currency }} <span id="expectedProfit">0.00</span></span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Payment Method -->
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="{{ form.payment_method.id_for_label }}" class="form-label fw-semibold">
+                                    <i class="fas fa-credit-card text-warning"></i> Payment Method *
+                                </label>
+                                {{ form.payment_method }}
+                                {% if form.payment_method.errors %}
+                                    <div class="text-danger small mt-1">
+                                        {% for error in form.payment_method.errors %}
+                                            <div>{{ error }}</div>
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+                            </div>
+
+                            <!-- Customer Name (Optional) -->
+                            <div class="col-md-6 mb-3">
+                                <label for="{{ form.customer_name.id_for_label }}" class="form-label fw-semibold">
+                                    <i class="fas fa-user text-secondary"></i> Customer Name (Optional)
+                                </label>
+                                {{ form.customer_name }}
+                                {% if form.customer_name.errors %}
+                                    <div class="text-danger small mt-1">
+                                        {% for error in form.customer_name.errors %}
+                                            <div>{{ error }}</div>
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <!-- Notes -->
+                        <div class="row mb-4">
+                            <div class="col-12">
+                                <label for="{{ form.notes.id_for_label }}" class="form-label fw-semibold">
+                                    <i class="fas fa-sticky-note text-secondary"></i> Notes (Optional)
+                                </label>
+                                {{ form.notes }}
+                                {% if form.notes.errors %}
+                                    <div class="text-danger small mt-1">
+                                        {% for error in form.notes.errors %}
+                                            <div>{{ error }}</div>
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <!-- Action Buttons -->
+                        <div class="d-flex justify-content-between">
+                            <a href="{% url 'inventory:sale_list' %}" class="btn btn-outline-secondary">
+                                <i class="fas fa-times"></i> Cancel
+                            </a>
+                            <div>
+                                <button type="submit" name="save_and_new" class="btn btn-outline-success me-2">
+                                    <i class="fas fa-plus"></i> Save & Add Another
+                                </button>
+                                <button type="submit" class="btn btn-success">
+                                    <i class="fas fa-save"></i> Record Sale
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Quick Stats -->
+            <div class="row mt-4">
+                <div class="col-md-4">
+                    <div class="card border-0 bg-light">
+                        <div class="card-body text-center">
+                            <i class="fas fa-calendar-day text-primary mb-2"></i>
+                            <div class="fw-semibold">Today's Sales</div>
+                            <div class="text-muted small">{{ today_sales_count }} transactions</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card border-0 bg-light">
+                        <div class="card-body text-center">
+                            <i class="fas fa-money-bill-wave text-success mb-2"></i>
+                            <div class="fw-semibold">Today's Revenue</div>
+                            <div class="text-muted small">{{ shop.currency }} {{ today_revenue|floatformat:2 }}</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card border-0 bg-light">
+                        <div class="card-body text-center">
+                            <i class="fas fa-chart-line text-info mb-2"></i>
+                            <div class="fw-semibold">Low Stock Items</div>
+                            <div class="text-muted small">{{ low_stock_count }} products</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const productSelect = document.getElementById('{{ form.product.id_for_label }}');
+    const quantityInput = document.getElementById('{{ form.quantity_sold.id_for_label }}');
+    const unitPriceInput = document.getElementById('{{ form.unit_price.id_for_label }}');
+    const productInfo = document.getElementById('productInfo');
+    
+    // Product data (would come from server in real implementation)
+    const productData = {};
+    
+    productSelect.addEventListener('change', function() {
+        const productId = this.value;
+        if (productId) {
+            // Show product info
+            productInfo.style.display = 'block';
+            
+            // In a real implementation, you would fetch this data via AJAX
+            // For now, we'll use placeholder values
+            document.getElementById('currentStock').textContent = '50';
+            document.getElementById('sellingPrice').textContent = '100.00';
+            document.getElementById('productCategory').textContent = 'Electronics';
+            document.getElementById('minStock').textContent = '10';
+            document.getElementById('stockStatus').innerHTML = '<span class="badge bg-success">In Stock</span>';
+            
+            // Auto-fill unit price
+            unitPriceInput.value = '100.00';
+            updateCalculations();
+        } else {
+            productInfo.style.display = 'none';
+        }
+    });
+    
+    quantityInput.addEventListener('input', updateCalculations);
+    unitPriceInput.addEventListener('input', updateCalculations);
+    
+    function updateCalculations() {
+        const quantity = parseFloat(quantityInput.value) || 0;
+        const unitPrice = parseFloat(unitPriceInput.value) || 0;
+        const total = quantity * unitPrice;
+        
+        document.getElementById('totalAmount').textContent = total.toFixed(2);
+        
+        // Calculate expected profit (assuming 30% margin)
+        const buyingPrice = unitPrice * 0.7; // Simplified calculation
+        const profit = (unitPrice - buyingPrice) * quantity;
+        document.getElementById('expectedProfit').textContent = profit.toFixed(2);
+    }
+});
+</script>
+{% endblock %}

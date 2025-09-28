@@ -1,0 +1,143 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ title }} - {{ shop.name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <!-- Page Header -->
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h2><i class="fas fa-tag text-primary"></i> {{ title }}</h2>
+                    <p class="text-muted mb-0">Create and organize product categories</p>
+                </div>
+                <a href="{% url 'inventory:category_list' %}" class="btn btn-outline-secondary">
+                    <i class="fas fa-list"></i> View Categories
+                </a>
+            </div>
+
+            <!-- Category Form -->
+            <div class="card shadow-sm">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="fas fa-tags"></i> Category Details</h5>
+                </div>
+                <div class="card-body">
+                    {% if messages %}
+                        {% for message in messages %}
+                            <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                                {{ message }}
+                                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+
+                    <form method="post">
+                        {% csrf_token %}
+                        
+                        <!-- Category Name -->
+                        <div class="mb-3">
+                            <label for="{{ form.name.id_for_label }}" class="form-label fw-semibold">
+                                <i class="fas fa-tag text-primary"></i> Category Name *
+                            </label>
+                            {{ form.name }}
+                            {% if form.name.errors %}
+                                <div class="text-danger small mt-1">
+                                    {% for error in form.name.errors %}
+                                        <div>{{ error }}</div>
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                            <small class="form-text text-muted">
+                                Choose a clear, descriptive name for your category (e.g., Electronics, Clothing, Food)
+                            </small>
+                        </div>
+
+                        <!-- Description -->
+                        <div class="mb-4">
+                            <label for="{{ form.description.id_for_label }}" class="form-label fw-semibold">
+                                <i class="fas fa-align-left text-secondary"></i> Description (Optional)
+                            </label>
+                            {{ form.description }}
+                            {% if form.description.errors %}
+                                <div class="text-danger small mt-1">
+                                    {% for error in form.description.errors %}
+                                        <div>{{ error }}</div>
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                            <small class="form-text text-muted">
+                                Provide additional details about what products belong in this category
+                            </small>
+                        </div>
+
+                        <!-- Action Buttons -->
+                        <div class="d-flex justify-content-between">
+                            <a href="{% url 'inventory:category_list' %}" class="btn btn-outline-secondary">
+                                <i class="fas fa-times"></i> Cancel
+                            </a>
+                            <div>
+                                {% if category %}
+                                    <button type="submit" class="btn btn-primary">
+                                        <i class="fas fa-save"></i> Update Category
+                                    </button>
+                                {% else %}
+                                    <button type="submit" name="save_and_new" class="btn btn-outline-primary me-2">
+                                        <i class="fas fa-plus"></i> Save & Add Another
+                                    </button>
+                                    <button type="submit" class="btn btn-primary">
+                                        <i class="fas fa-save"></i> Create Category
+                                    </button>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Tips Card -->
+            <div class="card mt-4 border-0 bg-light">
+                <div class="card-body">
+                    <h6><i class="fas fa-lightbulb text-warning"></i> Category Tips</h6>
+                    <ul class="mb-0 small text-muted">
+                        <li>Use broad categories that can contain multiple related products</li>
+                        <li>Consider your business type when creating categories</li>
+                        <li>Categories help customers find products easier</li>
+                        <li>You can organize products better with well-defined categories</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Category Examples -->
+            {% if not category %}
+            <div class="card mt-3 border-0 bg-info bg-opacity-10">
+                <div class="card-body">
+                    <h6><i class="fas fa-examples text-info"></i> Popular Category Examples</h6>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <strong>Retail Store:</strong>
+                            <ul class="small mb-2">
+                                <li>Electronics</li>
+                                <li>Clothing & Fashion</li>
+                                <li>Home & Garden</li>
+                                <li>Sports & Recreation</li>
+                            </ul>
+                        </div>
+                        <div class="col-md-6">
+                            <strong>Grocery/Supermarket:</strong>
+                            <ul class="small mb-2">
+                                <li>Fresh Produce</li>
+                                <li>Dairy Products</li>
+                                <li>Beverages</li>
+                                <li>Household Items</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
