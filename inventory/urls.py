@@ -52,6 +52,10 @@ urlpatterns = [
     path('profile/', views.user_profile, name='user_profile'),
     path('profile/edit/', views.user_profile_edit, name='user_profile_edit'),
     
+    # Advanced Analytics
+    path('analytics/', views.advanced_analytics, name='advanced_analytics'),
+    path('api/analytics-data/', views.api_analytics_data, name='api_analytics_data'),
+    
     # API endpoints
     path('api/low-stock-check/', views.api_low_stock_check, name='api_low_stock_check'),
     path('api/dashboard-data/', views.api_dashboard_data, name='api_dashboard_data'),

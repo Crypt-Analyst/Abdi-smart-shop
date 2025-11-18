@@ -1,0 +1,49 @@
+{% extends 'emails/base_email.html' %}
+
+{% block title %}Low Stock Alert - {{ product.name }}{% endblock %}
+{% block header_subtitle %}⚠️ Low Stock Alert{% endblock %}
+
+{% block content %}
+<div class="alert-box alert-warning">
+    <h2 style="margin-top: 0; color: #856404;">⚠️ Low Stock Warning</h2>
+    <p>The following product is running low on stock and needs your attention:</p>
+</div>
+
+<h3 style="color: #667eea;">Product Details</h3>
+<table class="data-table">
+    <tr>
+        <th>Product Name:</th>
+        <td><strong>{{ product.name }}</strong></td>
+    </tr>
+    <tr>
+        <th>SKU:</th>
+        <td>{{ product.sku }}</td>
+    </tr>
+    <tr>
+        <th>Current Stock:</th>
+        <td><strong style="color: #dc3545;">{{ stock_level }} {{ product.unit_of_measure }}</strong></td>
+    </tr>
+    <tr>
+        <th>Minimum Level:</th>
+        <td>{{ minimum_level }} {{ product.unit_of_measure }}</td>
+    </tr>
+    <tr>
+        <th>Category:</th>
+        <td>{{ product.category.name }}</td>
+    </tr>
+    {% if product.supplier %}
+    <tr>
+        <th>Supplier:</th>
+        <td>{{ product.supplier.name }}</td>
+    </tr>
+    {% endif %}
+</table>
+
+<p style="margin-top: 20px;">
+    <strong>Recommended Action:</strong> Please reorder this product to maintain adequate stock levels.
+</p>
+
+<div style="text-align: center;">
+    <a href="{{ shop.website }}" class="button">View Product Details</a>
+</div>
+{% endblock %}

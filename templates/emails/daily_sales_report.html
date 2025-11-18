@@ -1,0 +1,56 @@
+{% extends 'emails/base_email.html' %}
+
+{% block title %}Daily Sales Report - {{ shop.name }}{% endblock %}
+{% block header_subtitle %}📊 Daily Sales Report{% endblock %}
+
+{% block content %}
+<div class="alert-box alert-info">
+    <h2 style="margin-top: 0; color: #004085;">📊 Daily Sales Summary</h2>
+    <p>Here's your sales performance for today:</p>
+</div>
+
+<div style="display: flex; justify-content: space-around; margin: 20px 0;">
+    <div style="text-align: center; flex: 1;">
+        <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 20px; border-radius: 8px; margin: 5px;">
+            <h3 style="margin: 0; font-size: 32px;">{{ total_sales }}</h3>
+            <p style="margin: 5px 0 0 0;">Total Sales</p>
+        </div>
+    </div>
+    <div style="text-align: center; flex: 1;">
+        <div style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); color: white; padding: 20px; border-radius: 8px; margin: 5px;">
+            <h3 style="margin: 0; font-size: 32px;">{{ total_revenue|floatformat:0 }}</h3>
+            <p style="margin: 5px 0 0 0;">Revenue ({{ shop.currency }})</p>
+        </div>
+    </div>
+</div>
+
+{% if top_products %}
+<h3 style="color: #667eea;">🏆 Top Selling Products</h3>
+<table class="data-table">
+    <thead>
+        <tr>
+            <th>Product</th>
+            <th>Units Sold</th>
+            <th>Revenue</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for product in top_products %}
+        <tr>
+            <td>{{ product.name }}</td>
+            <td>{{ product.quantity_sold }} {{ product.unit }}</td>
+            <td>{{ product.revenue }} {{ shop.currency }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endif %}
+
+<div style="background-color: #f8f9fa; padding: 15px; border-radius: 5px; margin-top: 20px;">
+    <p style="margin: 0;"><em>Keep up the great work! 🎉</em></p>
+</div>
+
+<div style="text-align: center;">
+    <a href="{{ shop.website }}" class="button">View Full Report</a>
+</div>
+{% endblock %}

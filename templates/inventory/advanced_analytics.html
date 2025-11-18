@@ -1,0 +1,640 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Advanced Analytics - {{ shop.name }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .chart-container {
+        position: relative;
+        height: 400px;
+        margin-bottom: 30px;
+        background: white;
+        padding: 20px;
+        border-radius: 10px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+    
+    .analytics-card {
+        background: white;
+        padding: 25px;
+        border-radius: 10px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        margin-bottom: 20px;
+        transition: transform 0.2s;
+    }
+    
+    .analytics-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    }
+    
+    .metric-box {
+        text-align: center;
+        padding: 20px;
+        border-radius: 8px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        margin-bottom: 15px;
+    }
+    
+    .metric-box h3 {
+        font-size: 36px;
+        margin: 10px 0;
+        font-weight: bold;
+    }
+    
+    .metric-box p {
+        margin: 0;
+        opacity: 0.9;
+    }
+    
+    .reorder-alert {
+        padding: 15px;
+        border-left: 4px solid #ffc107;
+        background: #fff3cd;
+        margin-bottom: 10px;
+        border-radius: 4px;
+    }
+    
+    .priority-high {
+        border-left-color: #dc3545;
+        background: #f8d7da;
+    }
+    
+    .tab-content {
+        padding: 20px 0;
+    }
+    
+    .nav-tabs .nav-link.active {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white !important;
+        border: none;
+    }
+    
+    .nav-tabs .nav-link {
+        color: #667eea;
+        font-weight: 600;
+    }
+    
+    .loading {
+        text-align: center;
+        padding: 40px;
+        font-size: 18px;
+        color: #6c757d;
+    }
+    
+    .table-analytics {
+        font-size: 14px;
+    }
+    
+    .table-analytics th {
+        background-color: #f8f9fa;
+        font-weight: 600;
+        text-transform: uppercase;
+        font-size: 12px;
+        letter-spacing: 0.5px;
+    }
+    
+    .profit-positive {
+        color: #28a745;
+        font-weight: bold;
+    }
+    
+    .profit-negative {
+        color: #dc3545;
+        font-weight: bold;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2><i class="bi bi-graph-up"></i> Advanced Analytics</h2>
+            <p class="text-muted mb-0">Predictive insights and trend analysis for {{ shop.name }}</p>
+        </div>
+        <div>
+            <select class="form-select" id="timeRangeSelect">
+                <option value="7">Last 7 Days</option>
+                <option value="30" selected>Last 30 Days</option>
+                <option value="60">Last 60 Days</option>
+                <option value="90">Last 90 Days</option>
+            </select>
+        </div>
+    </div>
+    
+    <!-- Key Metrics Row -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="metric-box">
+                <p>Inventory Turnover</p>
+                <h3 id="turnoverRatio">--</h3>
+                <small>Times per period</small>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="metric-box" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);">
+                <p>Avg Profit Margin</p>
+                <h3 id="avgProfit">--</h3>
+                <small>Percentage</small>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="metric-box" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);">
+                <p>Products at Risk</p>
+                <h3 id="atRiskCount">--</h3>
+                <small>Need reordering</small>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="metric-box" style="background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);">
+                <p>Top Performer</p>
+                <h3 id="topProduct" style="font-size: 18px;">--</h3>
+                <small>Best selling product</small>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Tabs Navigation -->
+    <ul class="nav nav-tabs" role="tablist">
+        <li class="nav-item">
+            <a class="nav-link active" data-bs-toggle="tab" href="#trends">📈 Sales Trends</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" data-bs-toggle="tab" href="#performance">🏆 Product Performance</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" data-bs-toggle="tab" href="#predictions">🔮 Predictions</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" data-bs-toggle="tab" href="#distribution">📊 Distribution</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" data-bs-toggle="tab" href="#profitability">💰 Profitability</a>
+        </li>
+    </ul>
+    
+    <!-- Tab Content -->
+    <div class="tab-content">
+        <!-- Sales Trends Tab -->
+        <div id="trends" class="tab-pane fade show active">
+            <div class="row">
+                <div class="col-12">
+                    <div class="analytics-card">
+                        <h4>📈 Sales Trend Analysis</h4>
+                        <div class="chart-container">
+                            <canvas id="trendChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Product Performance Tab -->
+        <div id="performance" class="tab-pane fade">
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="analytics-card">
+                        <h4>🏆 Top Products by Revenue</h4>
+                        <div class="chart-container" style="height: 300px;">
+                            <canvas id="topProductsChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="analytics-card">
+                        <h4>📦 Supplier Performance</h4>
+                        <div class="chart-container" style="height: 300px;">
+                            <canvas id="supplierChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="analytics-card">
+                <h4>Detailed Product Performance</h4>
+                <div id="productPerformanceTable"></div>
+            </div>
+        </div>
+        
+        <!-- Predictions Tab -->
+        <div id="predictions" class="tab-pane fade">
+            <div class="analytics-card">
+                <h4>🔮 Reorder Predictions</h4>
+                <p class="text-muted">Products predicted to run out of stock soon based on sales velocity</p>
+                <div id="reorderPredictions">
+                    <div class="loading">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                        <p>Analyzing sales patterns...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Distribution Tab -->
+        <div id="distribution" class="tab-pane fade">
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="analytics-card">
+                        <h4>📊 Category Distribution (Products)</h4>
+                        <div class="chart-container" style="height: 300px;">
+                            <canvas id="categoryProductsChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="analytics-card">
+                        <h4>📊 Category Distribution (Sales)</h4>
+                        <div class="chart-container" style="height: 300px;">
+                            <canvas id="categorySalesChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Profitability Tab -->
+        <div id="profitability" class="tab-pane fade">
+            <div class="analytics-card">
+                <h4>💰 Profit Margin Analysis</h4>
+                <div id="profitMarginTable">
+                    <div class="loading">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                        <p>Calculating profit margins...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+    let charts = {};
+    let currentDays = 30;
+    
+    // Initialize all analytics
+    document.addEventListener('DOMContentLoaded', function() {
+        loadAllAnalytics();
+        
+        // Time range selector
+        document.getElementById('timeRangeSelect').addEventListener('change', function() {
+            currentDays = parseInt(this.value);
+            loadAllAnalytics();
+        });
+        
+        // Reload when switching tabs
+        document.querySelectorAll('[data-bs-toggle="tab"]').forEach(tab => {
+            tab.addEventListener('shown.bs.tab', function(event) {
+                const target = event.target.getAttribute('href');
+                loadTabData(target);
+            });
+        });
+    });
+    
+    function loadAllAnalytics() {
+        loadKeyMetrics();
+        loadSalesTrend();
+        loadCategoryDistribution();
+    }
+    
+    function loadTabData(tab) {
+        if (tab === '#trends') {
+            loadSalesTrend();
+        } else if (tab === '#performance') {
+            loadProductPerformance();
+            loadSupplierPerformance();
+        } else if (tab === '#predictions') {
+            loadReorderPredictions();
+        } else if (tab === '#distribution') {
+            loadCategoryDistribution();
+        } else if (tab === '#profitability') {
+            loadProfitMargins();
+        }
+    }
+    
+    function loadKeyMetrics() {
+        // Load inventory turnover
+        fetch(`/api/analytics-data/?type=inventory_turnover&days=${currentDays}`)
+            .then(res => res.json())
+            .then(data => {
+                document.getElementById('turnoverRatio').textContent = data.turnover_ratio;
+            });
+        
+        // Load reorder predictions count
+        fetch(`/api/analytics-data/?type=reorder_predictions&days=14`)
+            .then(res => res.json())
+            .then(data => {
+                document.getElementById('atRiskCount').textContent = data.length;
+            });
+        
+        // Load product performance for top product
+        fetch(`/api/analytics-data/?type=product_performance&days=${currentDays}`)
+            .then(res => res.json())
+            .then(data => {
+                if (data.top_products && data.top_products.length > 0) {
+                    document.getElementById('topProduct').textContent = 
+                        data.top_products[0].product__name.substring(0, 15) + '...';
+                }
+            });
+        
+        // Load profit margins for average
+        fetch(`/api/analytics-data/?type=profit_margins&days=${currentDays}`)
+            .then(res => res.json())
+            .then(data => {
+                if (data.length > 0) {
+                    const avgMargin = data.reduce((sum, p) => sum + p.profit_margin, 0) / data.length;
+                    document.getElementById('avgProfit').textContent = avgMargin.toFixed(1) + '%';
+                }
+            });
+    }
+    
+    function loadSalesTrend() {
+        fetch(`/api/analytics-data/?type=sales_trend&days=${currentDays}`)
+            .then(res => res.json())
+            .then(data => {
+                const ctx = document.getElementById('trendChart').getContext('2d');
+                
+                if (charts.trend) charts.trend.destroy();
+                
+                charts.trend = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: data.map(d => d.date),
+                        datasets: [{
+                            label: 'Sales Count',
+                            data: data.map(d => d.sales),
+                            borderColor: '#667eea',
+                            backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                            yAxisID: 'y',
+                            tension: 0.4
+                        }, {
+                            label: 'Revenue',
+                            data: data.map(d => d.revenue),
+                            borderColor: '#f5576c',
+                            backgroundColor: 'rgba(245, 87, 108, 0.1)',
+                            yAxisID: 'y1',
+                            tension: 0.4
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        interaction: {
+                            mode: 'index',
+                            intersect: false
+                        },
+                        scales: {
+                            y: {
+                                type: 'linear',
+                                display: true,
+                                position: 'left',
+                                title: {
+                                    display: true,
+                                    text: 'Sales Count'
+                                }
+                            },
+                            y1: {
+                                type: 'linear',
+                                display: true,
+                                position: 'right',
+                                title: {
+                                    display: true,
+                                    text: 'Revenue'
+                                },
+                                grid: {
+                                    drawOnChartArea: false
+                                }
+                            }
+                        }
+                    }
+                });
+            });
+    }
+    
+    function loadProductPerformance() {
+        fetch(`/api/analytics-data/?type=product_performance&days=${currentDays}`)
+            .then(res => res.json())
+            .then(data => {
+                // Chart
+                const ctx = document.getElementById('topProductsChart').getContext('2d');
+                const topProducts = data.top_products.slice(0, 10);
+                
+                if (charts.products) charts.products.destroy();
+                
+                charts.products = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: topProducts.map(p => p.product__name),
+                        datasets: [{
+                            label: 'Revenue',
+                            data: topProducts.map(p => p.total_revenue),
+                            backgroundColor: 'rgba(102, 126, 234, 0.7)'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        indexAxis: 'y',
+                        scales: {
+                            x: {
+                                beginAtZero: true
+                            }
+                        }
+                    }
+                });
+                
+                // Table
+                let tableHTML = `
+                    <table class="table table-analytics table-striped">
+                        <thead>
+                            <tr>
+                                <th>Product</th>
+                                <th>Category</th>
+                                <th>Quantity Sold</th>
+                                <th>Revenue</th>
+                                <th>Sale Count</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                `;
+                
+                data.all_products.forEach(p => {
+                    tableHTML += `
+                        <tr>
+                            <td><strong>${p.product__name}</strong></td>
+                            <td>${p.product__category__name || 'N/A'}</td>
+                            <td>${p.total_quantity}</td>
+                            <td>{{ shop.currency }} ${parseFloat(p.total_revenue).toFixed(2)}</td>
+                            <td>${p.sale_count}</td>
+                        </tr>
+                    `;
+                });
+                
+                tableHTML += '</tbody></table>';
+                document.getElementById('productPerformanceTable').innerHTML = tableHTML;
+            });
+    }
+    
+    function loadSupplierPerformance() {
+        fetch(`/api/analytics-data/?type=supplier_performance`)
+            .then(res => res.json())
+            .then(data => {
+                const ctx = document.getElementById('supplierChart').getContext('2d');
+                
+                if (charts.suppliers) charts.suppliers.destroy();
+                
+                charts.suppliers = new Chart(ctx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: data.map(s => s.supplier_name),
+                        datasets: [{
+                            label: 'Revenue',
+                            data: data.map(s => s.total_revenue),
+                            backgroundColor: [
+                                '#667eea', '#f5576c', '#4facfe', '#43e97b',
+                                '#f093fb', '#38f9d7', '#fa709a', '#30cfd0'
+                            ]
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false
+                    }
+                });
+            });
+    }
+    
+    function loadReorderPredictions() {
+        fetch(`/api/analytics-data/?type=reorder_predictions&days=14`)
+            .then(res => res.json())
+            .then(data => {
+                let html = '';
+                
+                if (data.length === 0) {
+                    html = '<div class="alert alert-success"><strong>✅ All Good!</strong> No products need reordering at this time.</div>';
+                } else {
+                    data.forEach(item => {
+                        const alertClass = item.priority === 'high' ? 'reorder-alert priority-high' : 'reorder-alert';
+                        html += `
+                            <div class="${alertClass}">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div>
+                                        <h5 class="mb-1">${item.product_name}</h5>
+                                        <p class="mb-0">
+                                            <strong>Current Stock:</strong> ${item.current_stock} | 
+                                            <strong>Avg Daily Sales:</strong> ${item.avg_daily_sales} | 
+                                            <strong>Days Until Stockout:</strong> ${item.days_until_stockout}
+                                        </p>
+                                    </div>
+                                    <span class="badge ${item.priority === 'high' ? 'bg-danger' : 'bg-warning'}">
+                                        ${item.priority.toUpperCase()}
+                                    </span>
+                                </div>
+                            </div>
+                        `;
+                    });
+                }
+                
+                document.getElementById('reorderPredictions').innerHTML = html;
+            });
+    }
+    
+    function loadCategoryDistribution() {
+        fetch(`/api/analytics-data/?type=category_distribution`)
+            .then(res => res.json())
+            .then(data => {
+                // Products by category
+                const ctx1 = document.getElementById('categoryProductsChart').getContext('2d');
+                
+                if (charts.catProducts) charts.catProducts.destroy();
+                
+                charts.catProducts = new Chart(ctx1, {
+                    type: 'pie',
+                    data: {
+                        labels: data.products.map(c => c.category__name),
+                        datasets: [{
+                            data: data.products.map(c => c.count),
+                            backgroundColor: [
+                                '#667eea', '#f5576c', '#4facfe', '#43e97b',
+                                '#f093fb', '#38f9d7', '#fa709a', '#30cfd0'
+                            ]
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false
+                    }
+                });
+                
+                // Sales by category
+                const ctx2 = document.getElementById('categorySalesChart').getContext('2d');
+                
+                if (charts.catSales) charts.catSales.destroy();
+                
+                charts.catSales = new Chart(ctx2, {
+                    type: 'pie',
+                    data: {
+                        labels: data.sales.map(c => c.product__category__name),
+                        datasets: [{
+                            data: data.sales.map(c => c.revenue),
+                            backgroundColor: [
+                                '#667eea', '#f5576c', '#4facfe', '#43e97b',
+                                '#f093fb', '#38f9d7', '#fa709a', '#30cfd0'
+                            ]
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false
+                    }
+                });
+            });
+    }
+    
+    function loadProfitMargins() {
+        fetch(`/api/analytics-data/?type=profit_margins&days=${currentDays}`)
+            .then(res => res.json())
+            .then(data => {
+                let html = `
+                    <table class="table table-analytics table-striped">
+                        <thead>
+                            <tr>
+                                <th>Product</th>
+                                <th>Category</th>
+                                <th>Revenue</th>
+                                <th>Cost</th>
+                                <th>Profit</th>
+                                <th>Margin %</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                `;
+                
+                data.forEach(p => {
+                    const profitClass = p.profit_margin > 0 ? 'profit-positive' : 'profit-negative';
+                    html += `
+                        <tr>
+                            <td><strong>${p.product_name}</strong></td>
+                            <td>${p.category}</td>
+                            <td>{{ shop.currency }} ${p.total_revenue.toFixed(2)}</td>
+                            <td>{{ shop.currency }} ${p.total_cost.toFixed(2)}</td>
+                            <td class="${profitClass}">{{ shop.currency }} ${p.total_profit.toFixed(2)}</td>
+                            <td class="${profitClass}">${p.profit_margin}%</td>
+                        </tr>
+                    `;
+                });
+                
+                html += '</tbody></table>';
+                document.getElementById('profitMarginTable').innerHTML = html;
+            });
+    }
+</script>
+{% endblock %}

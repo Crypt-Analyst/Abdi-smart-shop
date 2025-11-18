@@ -1,0 +1,68 @@
+{% extends 'emails/base_email.html' %}
+
+{% block title %}Welcome to StockFlow Pro!{% endblock %}
+{% block header_subtitle %}🎉 Welcome to StockFlow Pro{% endblock %}
+
+{% block content %}
+<div class="alert-box alert-success">
+    <h2 style="margin-top: 0; color: #155724;">🎉 Welcome Aboard, {{ shop.name }}!</h2>
+    <p>Thank you for registering with StockFlow Pro. Your smart inventory management journey starts now!</p>
+</div>
+
+<h3 style="color: #667eea;">Your Shop Details</h3>
+<table class="data-table">
+    <tr>
+        <th>Shop Name:</th>
+        <td><strong>{{ shop.name }}</strong></td>
+    </tr>
+    <tr>
+        <th>Owner:</th>
+        <td>{{ owner.get_full_name }}</td>
+    </tr>
+    <tr>
+        <th>Email:</th>
+        <td>{{ shop.email }}</td>
+    </tr>
+    {% if shop.phone %}
+    <tr>
+        <th>Phone:</th>
+        <td>{{ shop.phone }}</td>
+    </tr>
+    {% endif %}
+    {% if shop.address %}
+    <tr>
+        <th>Address:</th>
+        <td>{{ shop.address }}</td>
+    </tr>
+    {% endif %}
+</table>
+
+<h3 style="color: #667eea;">🚀 Getting Started</h3>
+<div style="background-color: #f8f9fa; padding: 20px; border-radius: 5px;">
+    <ol style="line-height: 2;">
+        <li><strong>Add Categories:</strong> Organize your products into categories</li>
+        <li><strong>Register Suppliers:</strong> Keep track of your suppliers</li>
+        <li><strong>Add Products:</strong> Start building your inventory</li>
+        <li><strong>Record Sales:</strong> Track every transaction</li>
+        <li><strong>Monitor Stock:</strong> Get low stock alerts automatically</li>
+    </ol>
+</div>
+
+<h3 style="color: #667eea;">💡 Key Features</h3>
+<ul style="line-height: 1.8;">
+    <li>✅ Real-time inventory tracking</li>
+    <li>✅ Automated low stock alerts</li>
+    <li>✅ Sales analytics and reporting</li>
+    <li>✅ Multi-user access management</li>
+    <li>✅ Email notifications</li>
+    <li>✅ Mobile-friendly interface</li>
+</ul>
+
+<div style="text-align: center; margin-top: 30px;">
+    <a href="{{ shop.website }}" class="button">Launch Your Dashboard</a>
+</div>
+
+<p style="text-align: center; margin-top: 20px; color: #6c757d;">
+    <em>Need help? Check our documentation or contact support.</em>
+</p>
+{% endblock %}

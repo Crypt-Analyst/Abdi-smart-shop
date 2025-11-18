@@ -1,0 +1,49 @@
+{% extends 'emails/base_email.html' %}
+
+{% block title %}New Sale - {{ product.name }}{% endblock %}
+{% block header_subtitle %}💰 New Sale Notification{% endblock %}
+
+{% block content %}
+<div class="alert-box alert-success">
+    <h2 style="margin-top: 0; color: #155724;">💰 New Sale Completed!</h2>
+    <p>A new sale has been recorded in your shop.</p>
+</div>
+
+<h3 style="color: #667eea;">Sale Details</h3>
+<table class="data-table">
+    <tr>
+        <th>Product:</th>
+        <td><strong>{{ product.name }}</strong></td>
+    </tr>
+    <tr>
+        <th>Quantity Sold:</th>
+        <td>{{ sale.quantity_sold }} {{ product.unit_of_measure }}</td>
+    </tr>
+    <tr>
+        <th>Unit Price:</th>
+        <td>{{ sale.unit_price }} {{ shop.currency }}</td>
+    </tr>
+    <tr>
+        <th>Total Amount:</th>
+        <td><strong style="color: #28a745; font-size: 18px;">{{ total_amount }} {{ shop.currency }}</strong></td>
+    </tr>
+    <tr>
+        <th>Sale Date:</th>
+        <td>{{ sale.sale_date|date:"F d, Y H:i" }}</td>
+    </tr>
+    {% if sale.customer_name %}
+    <tr>
+        <th>Customer:</th>
+        <td>{{ sale.customer_name }}</td>
+    </tr>
+    {% endif %}
+</table>
+
+<div style="background-color: #f8f9fa; padding: 15px; border-radius: 5px; margin-top: 20px;">
+    <p style="margin: 0;"><strong>Remaining Stock:</strong> {{ product.quantity_in_stock }} {{ product.unit_of_measure }}</p>
+</div>
+
+<div style="text-align: center;">
+    <a href="{{ shop.website }}" class="button">View Dashboard</a>
+</div>
+{% endblock %}

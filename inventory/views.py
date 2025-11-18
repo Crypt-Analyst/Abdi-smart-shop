@@ -16,8 +16,8 @@ from io import BytesIO
 
 from .models import Product, Category, Sale, StockMovement, Supplier, Shop, UserProfile
 from .forms import ProductForm, SaleForm, StockMovementForm, ShopRegistrationForm, ShopOwnerRegistrationForm, UserProfileForm
-from .additional_forms import CategoryForm, SupplierForm, UserUpdateForm
-
+from .additional_forms import CategoryForm, SupplierForm, UserUpdateForm, StockAdjustmentForm
+from .notifications import EmailNotificationService
 
 # Utility Functions
 def is_super_admin(user):
@@ -41,11 +41,11 @@ def shop_registration(request):
         if shop_form.is_valid() and user_form.is_valid():
             try:
                 with transaction.atomic():
+                    # Create user first
+                    user = user_form.save()
+                    
                     # Create shop
                     shop = shop_form.save()
-                    
-                    # Create user
-                    user = user_form.save()
                     
                     # Create user profile
                     profile = UserProfile.objects.create(
@@ -67,16 +67,39 @@ def shop_registration(request):
                     for cat_name in default_categories:
                         Category.objects.create(shop=shop, name=cat_name)
                     
-                    messages.success(request, f'Welcome to StockFlow Pro! Your shop "{shop.name}" has been registered successfully.')
-                    
-                    # Log in the user
+                    # Log in the user immediately
                     login(request, user)
+                    
+                    # Send welcome email
+                    try:
+                        EmailNotificationService.send_welcome_email(shop, user)
+                    except Exception as email_error:
+                        # Log error but don't fail registration
+                        messages.warning(request, f'Shop created successfully but welcome email could not be sent.')
+                    
+                    # Add success message for the dashboard
+                    messages.success(
+                        request, 
+                        f'🎉 Welcome to StockFlow Pro! Your shop "{shop.name}" has been successfully registered and you are now logged in. Start by adding your first products!'
+                    )
+                    
+                    # Redirect to dashboard
                     return redirect('inventory:dashboard')
                     
             except Exception as e:
-                messages.error(request, f'Registration failed: {str(e)}')
+                messages.error(request, f'Registration failed: {str(e)}. Please try again or contact support.')
         else:
-            messages.error(request, 'Please correct the errors below.')
+            # Collect all form errors for display
+            all_errors = []
+            for field, errors in shop_form.errors.items():
+                all_errors.extend([f"Shop {field}: {error}" for error in errors])
+            for field, errors in user_form.errors.items():
+                all_errors.extend([f"User {field}: {error}" for error in errors])
+            
+            if all_errors:
+                messages.error(request, f'Please fix the following errors: {", ".join(all_errors)}')
+            else:
+                messages.error(request, 'Please fill in all required fields correctly.')
     else:
         shop_form = ShopRegistrationForm()
         user_form = ShopOwnerRegistrationForm()
@@ -207,13 +230,10 @@ def dashboard(request):
     recent_sales = user_shop.sales.select_related('product').order_by('-sale_date')[:5]
     
     # Sales chart data (last 7 days)
-    sales_chart_data = get_sales_chart_data()
+    sales_chart_data = get_sales_chart_data(user_shop)
     
     # Category distribution
     category_chart_data = get_category_chart_data(user_shop)
-    
-    # Sales chart data (last 7 days)
-    sales_chart_data = get_sales_chart_data(user_shop)
     
     context = {
         'shop': user_shop,
@@ -846,7 +866,7 @@ def stock_movement_list(request):
         messages.error(request, 'Please register your shop first.')
         return redirect('inventory:shop_registration')
     
-    movements = user_shop.stockmovements.all().order_by('-created_at')
+    movements = user_shop.stock_movements.all().order_by('-created_at')
     
     # Filter by movement type
     movement_type = request.GET.get('type', '')
@@ -886,17 +906,17 @@ def stock_adjustment_create(request):
         return redirect('inventory:shop_registration')
     
     if request.method == 'POST':
-        form = StockMovementForm(request.POST)
+        form = StockAdjustmentForm(request.POST, shop=user_shop)
         if form.is_valid():
             movement = form.save(commit=False)
             movement.shop = user_shop
-            movement.user = request.user
+            movement.created_by = request.user
             
             # Update product stock
             product = movement.product
-            if movement.movement_type in ['stock_in', 'purchase', 'return_from_customer']:
+            if movement.movement_type == 'stock_in':
                 product.quantity_in_stock += movement.quantity
-            else:  # stock_out, sale, damage, theft, return_to_supplier
+            else:  # stock_out
                 if product.quantity_in_stock >= movement.quantity:
                     product.quantity_in_stock -= movement.quantity
                 else:
@@ -904,29 +924,24 @@ def stock_adjustment_create(request):
                     context = {
                         'shop': user_shop,
                         'form': form,
-                        'title': 'Stock Adjustment'
+                        'products': user_shop.products.filter(is_active=True).order_by('name'),
                     }
-                    return render(request, 'inventory/stock_movement_form.html', context)
+                    return render(request, 'inventory/stock_adjustment_form.html', context)
             
             product.save()
             movement.save()
             
             messages.success(request, f'Stock adjustment recorded successfully. {product.name} stock updated.')
-            
-            if 'save_and_new' in request.POST:
-                return redirect('inventory:stock_adjustment_create')
             return redirect('inventory:stock_movement_list')
     else:
-        form = StockMovementForm()
-        # Filter products by user's shop
-        form.fields['product'].queryset = user_shop.products.filter(is_active=True)
+        form = StockAdjustmentForm(shop=user_shop)
     
     context = {
         'shop': user_shop,
         'form': form,
-        'title': 'Stock Adjustment'
+        'products': user_shop.products.filter(is_active=True).order_by('name'),
     }
-    return render(request, 'inventory/stock_movement_form.html', context)
+    return render(request, 'inventory/stock_adjustment_form.html', context)
 
 
 # User Profile Management Views
@@ -982,6 +997,64 @@ def user_profile_edit(request):
         'shop': user_shop,
     }
     return render(request, 'inventory/user_profile_edit.html', context)
+
+
+# Advanced Analytics Views
+@login_required
+def advanced_analytics(request):
+    """Advanced analytics dashboard with predictive insights"""
+    from .analytics import AdvancedAnalytics
+    
+    user_shop = get_user_shop(request.user)
+    if not user_shop:
+        messages.error(request, 'You must be associated with a shop to view analytics.')
+        return redirect('inventory:shop_registration')
+    
+    # Get analytics data
+    context = {
+        'shop': user_shop,
+        'page_title': 'Advanced Analytics',
+    }
+    
+    return render(request, 'inventory/advanced_analytics.html', context)
+
+
+@login_required
+def api_analytics_data(request):
+    """API endpoint for analytics data"""
+    from .analytics import AdvancedAnalytics
+    
+    user_shop = get_user_shop(request.user)
+    if not user_shop:
+        return JsonResponse({'error': 'No shop associated'}, status=400)
+    
+    data_type = request.GET.get('type', 'sales_trend')
+    days = int(request.GET.get('days', 30))
+    
+    try:
+        if data_type == 'sales_trend':
+            data = AdvancedAnalytics.get_sales_trend(user_shop, days)
+        elif data_type == 'product_performance':
+            data = AdvancedAnalytics.get_product_performance(user_shop, days)
+        elif data_type == 'inventory_turnover':
+            data = AdvancedAnalytics.get_inventory_turnover(user_shop, days)
+        elif data_type == 'category_distribution':
+            data = AdvancedAnalytics.get_category_distribution(user_shop)
+        elif data_type == 'reorder_predictions':
+            data = AdvancedAnalytics.predict_reorder_needs(user_shop, days)
+        elif data_type == 'sales_heatmap':
+            weeks = int(request.GET.get('weeks', 12))
+            data = AdvancedAnalytics.get_sales_heatmap(user_shop, weeks)
+        elif data_type == 'supplier_performance':
+            data = AdvancedAnalytics.get_supplier_performance(user_shop)
+        elif data_type == 'profit_margins':
+            data = AdvancedAnalytics.get_profit_margins(user_shop, days)
+        else:
+            return JsonResponse({'error': 'Invalid data type'}, status=400)
+        
+        return JsonResponse(data, safe=False)
+    except Exception as e:
+        return JsonResponse({'error': str(e)}, status=500)
 
 
 # Custom Login View

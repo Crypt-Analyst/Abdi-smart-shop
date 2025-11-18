@@ -1,7 +1,7 @@
 from django import forms
 from django.core.exceptions import ValidationError
 from django.contrib.auth.models import User
-from .models import Category, Supplier, UserProfile
+from .models import Category, Supplier, UserProfile, StockMovement
 
 
 class CategoryForm(forms.ModelForm):
@@ -126,3 +126,63 @@ class UserUpdateForm(forms.ModelForm):
         if email and User.objects.filter(email=email).exclude(pk=self.instance.pk).exists():
             raise ValidationError('A user with this email already exists.')
         return email
+
+
+class StockAdjustmentForm(forms.ModelForm):
+    """Form for creating stock adjustments"""
+    
+    MOVEMENT_CHOICES = [
+        ('stock_in', 'Stock In'),
+        ('stock_out', 'Stock Out'),
+    ]
+    
+    movement_type = forms.ChoiceField(choices=MOVEMENT_CHOICES, widget=forms.HiddenInput())
+    reference_number = forms.CharField(
+        max_length=100, 
+        required=False,
+        widget=forms.TextInput(attrs={
+            'class': 'form-control',
+            'placeholder': 'Reference number (optional)'
+        })
+    )
+    
+    class Meta:
+        model = StockMovement
+        fields = ['product', 'movement_type', 'quantity', 'reference_number', 'notes']
+        widgets = {
+            'product': forms.Select(attrs={
+                'class': 'form-control',
+                'required': True
+            }),
+            'quantity': forms.NumberInput(attrs={
+                'class': 'form-control',
+                'min': '1',
+                'step': '1',
+                'placeholder': '0'
+            }),
+            'notes': forms.Textarea(attrs={
+                'class': 'form-control',
+                'rows': 3,
+                'placeholder': 'Optional notes about this adjustment'
+            }),
+        }
+    
+    def __init__(self, *args, **kwargs):
+        shop = kwargs.pop('shop', None)
+        super().__init__(*args, **kwargs)
+        if shop:
+            self.fields['product'].queryset = shop.products.filter(is_active=True).order_by('name')
+        
+    def save(self, commit=True):
+        instance = super().save(commit=False)
+        # Map reference_number to reference field
+        instance.reference = self.cleaned_data.get('reference_number', '')
+        if commit:
+            instance.save()
+        return instance
+    
+    def clean_quantity(self):
+        quantity = self.cleaned_data.get('quantity')
+        if quantity <= 0:
+            raise ValidationError('Quantity must be greater than 0.')
+        return quantity

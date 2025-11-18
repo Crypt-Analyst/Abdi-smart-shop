@@ -1,0 +1,51 @@
+{% extends 'emails/base_email.html' %}
+
+{% block title %}Stock Movement - {{ product.name }}{% endblock %}
+{% block header_subtitle %}📦 Stock Movement Alert{% endblock %}
+
+{% block content %}
+<div class="alert-box alert-info">
+    <h2 style="margin-top: 0; color: #004085;">📦 Stock Movement Recorded</h2>
+    <p>A stock movement has been registered for the following product:</p>
+</div>
+
+<h3 style="color: #667eea;">Movement Details</h3>
+<table class="data-table">
+    <tr>
+        <th>Product:</th>
+        <td><strong>{{ product.name }}</strong></td>
+    </tr>
+    <tr>
+        <th>Movement Type:</th>
+        <td>
+            {% if stock_movement.movement_type == 'in' %}
+            <span style="color: #28a745; font-weight: bold;">📥 Stock In</span>
+            {% else %}
+            <span style="color: #dc3545; font-weight: bold;">📤 Stock Out</span>
+            {% endif %}
+        </td>
+    </tr>
+    <tr>
+        <th>Quantity:</th>
+        <td><strong>{{ stock_movement.quantity }} {{ product.unit_of_measure }}</strong></td>
+    </tr>
+    <tr>
+        <th>Movement Date:</th>
+        <td>{{ stock_movement.movement_date|date:"F d, Y H:i" }}</td>
+    </tr>
+    {% if stock_movement.notes %}
+    <tr>
+        <th>Notes:</th>
+        <td>{{ stock_movement.notes }}</td>
+    </tr>
+    {% endif %}
+</table>
+
+<div style="background-color: #f8f9fa; padding: 15px; border-radius: 5px; margin-top: 20px;">
+    <p style="margin: 0;"><strong>Current Stock Level:</strong> {{ product.quantity_in_stock }} {{ product.unit_of_measure }}</p>
+</div>
+
+<div style="text-align: center;">
+    <a href="{{ shop.website }}" class="button">View Stock Details</a>
+</div>
+{% endblock %}

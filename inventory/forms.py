@@ -16,6 +16,18 @@ class ShopRegistrationForm(forms.ModelForm):
             'business_registration_number', 'tax_number', 'license_number',
             'primary_color', 'secondary_color', 'currency', 'timezone'
         ]
+    
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Set default values for required fields
+        if not self.initial.get('secondary_color'):
+            self.initial['secondary_color'] = '#6c757d'
+        if not self.initial.get('timezone'):
+            self.initial['timezone'] = 'Africa/Nairobi'
+        if not self.initial.get('currency'):
+            self.initial['currency'] = 'KES'
+        if not self.initial.get('primary_color'):
+            self.initial['primary_color'] = '#007bff'
         widgets = {
             'name': forms.TextInput(attrs={
                 'class': 'form-control',
@@ -119,8 +131,29 @@ class ShopOwnerRegistrationForm(UserCreationForm):
         self.fields['last_name'].widget.attrs['placeholder'] = 'Last name'
         self.fields['email'].widget.attrs['placeholder'] = 'your.email@example.com'
         self.fields['phone'].widget.attrs['placeholder'] = '+254712345678'
-        self.fields['password1'].widget.attrs['placeholder'] = 'Create a strong password'
+        self.fields['password1'].widget.attrs['placeholder'] = 'Create a strong password (min 8 characters)'
         self.fields['password2'].widget.attrs['placeholder'] = 'Confirm your password'
+        
+        # Add help text for password requirements
+        self.fields['password1'].help_text = 'Your password must contain at least 8 characters.'
+        
+    def clean_password1(self):
+        password1 = self.cleaned_data.get('password1')
+        if password1 and len(password1) < 8:
+            raise ValidationError('This password is too short. It must contain at least 8 characters.')
+        return password1
+    
+    def clean_password2(self):
+        password1 = self.cleaned_data.get('password1')
+        password2 = self.cleaned_data.get('password2')
+        
+        if password2 and len(password2) < 8:
+            raise ValidationError('This password is too short. It must contain at least 8 characters.')
+            
+        if password1 and password2 and password1 != password2:
+            raise ValidationError('The two password fields didn\'t match.')
+            
+        return password2
 
 
 class UserProfileForm(forms.ModelForm):

@@ -337,6 +337,31 @@
                                 <label class="form-label">{{ shop_form.primary_color.label }}</label>
                                 {{ shop_form.primary_color }}
                                 <small class="form-text text-muted">Choose your brand's primary color</small>
+                                {% if shop_form.primary_color.errors %}
+                                    <div class="text-danger small">{{ shop_form.primary_color.errors.0 }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label class="form-label">{{ shop_form.secondary_color.label }}</label>
+                                {{ shop_form.secondary_color }}
+                                <small class="form-text text-muted">Choose your brand's secondary color</small>
+                                {% if shop_form.secondary_color.errors %}
+                                    <div class="text-danger small">{{ shop_form.secondary_color.errors.0 }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label class="form-label">{{ shop_form.timezone.label }}</label>
+                                {{ shop_form.timezone }}
+                                <small class="form-text text-muted">Select your timezone</small>
+                                {% if shop_form.timezone.errors %}
+                                    <div class="text-danger small">{{ shop_form.timezone.errors.0 }}</div>
+                                {% endif %}
                             </div>
                         </div>
                     </div>
@@ -354,4 +379,101 @@
         </div>
     </div>
 </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Password validation
+    const password1 = document.getElementById('id_password1');
+    const password2 = document.getElementById('id_password2');
+    
+    function validatePassword(input) {
+        const password = input.value;
+        const minLength = 8;
+        
+        // Remove existing validation message
+        const existingMsg = input.parentNode.querySelector('.validation-message');
+        if (existingMsg) {
+            existingMsg.remove();
+        }
+        
+        if (password.length > 0 && password.length < minLength) {
+            const msg = document.createElement('div');
+            msg.className = 'text-warning small mt-1 validation-message';
+            msg.textContent = `Password must be at least ${minLength} characters long. Current: ${password.length}`;
+            input.parentNode.appendChild(msg);
+            input.classList.add('is-invalid');
+        } else if (password.length >= minLength) {
+            input.classList.remove('is-invalid');
+            input.classList.add('is-valid');
+        } else {
+            input.classList.remove('is-invalid', 'is-valid');
+        }
+    }
+    
+    function validatePasswordMatch() {
+        if (password2.value.length > 0) {
+            const existingMsg = password2.parentNode.querySelector('.match-validation');
+            if (existingMsg) {
+                existingMsg.remove();
+            }
+            
+            if (password1.value !== password2.value) {
+                const msg = document.createElement('div');
+                msg.className = 'text-warning small mt-1 match-validation';
+                msg.textContent = 'Passwords do not match';
+                password2.parentNode.appendChild(msg);
+                password2.classList.add('is-invalid');
+            } else {
+                password2.classList.remove('is-invalid');
+                password2.classList.add('is-valid');
+            }
+        }
+    }
+    
+    if (password1) {
+        password1.addEventListener('input', function() {
+            validatePassword(this);
+            validatePasswordMatch();
+        });
+    }
+    
+    if (password2) {
+        password2.addEventListener('input', validatePasswordMatch);
+    }
+    
+    // Form submission validation
+    document.querySelector('form').addEventListener('submit', function(e) {
+        let isValid = true;
+        
+        // Check password length
+        if (password1.value.length < 8) {
+            e.preventDefault();
+            validatePassword(password1);
+            isValid = false;
+        }
+        
+        if (password2.value.length < 8) {
+            e.preventDefault();
+            validatePassword(password2);
+            isValid = false;
+        }
+        
+        // Check password match
+        if (password1.value !== password2.value) {
+            e.preventDefault();
+            validatePasswordMatch();
+            isValid = false;
+        }
+        
+        if (!isValid) {
+            // Scroll to first error
+            const firstError = document.querySelector('.is-invalid');
+            if (firstError) {
+                firstError.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+        }
+    });
+});
+</script>
+
 {% endblock %}
